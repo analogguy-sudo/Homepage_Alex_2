@@ -555,9 +555,9 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pager a:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
   /* Seitenwechsel: sanftes Überblenden (nur wo der Browser es kann und Bewegung erwünscht ist) */
-  /* nacheinander statt übereinander: alte Seite kurz aus, neue ein – kein Doppelbild, keine Verschiebung (wirkte am iPhone wie ein Zucken) */
-  ::view-transition-old(root) { animation: vtOut .12s ease-out both; }
-  ::view-transition-new(root) { animation: vtIn .22s .08s ease-out both; }
+  /* echte Überblendung, ruhig und ohne Leerblitz: die alte Seite geht, während die neue schon kommt (nur Deckkraft, keine Bewegung) */
+  ::view-transition-old(root) { animation: vtOut .42s cubic-bezier(.4,0,.2,1) both; }
+  ::view-transition-new(root) { animation: vtIn .6s .1s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes vtOut { to { opacity: 0; } }
   @keyframes vtIn { from { opacity: 0; } }
 
@@ -2127,26 +2127,35 @@ let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
   const toTop = !tuerHash() || location.hash === "#top";
-  if (routedOnce && !reduceMotion()) sanftWechsel(toTop);
+  if (routedOnce && !reduceMotion() && document.startViewTransition) {
+    // Überblendung des Browsers: alte und neue Seite liegen kurz übereinander – das wirkt am weichsten
+    wechselLaeuft = true;
+    let erledigt = false;
+    const wechsle = () => { if (erledigt) return; erledigt = true; applyRoute(); };
+    const vt = startVT(wechsle);
+    const fertig = () => { wechselLaeuft = false; if (toTop) window.scrollTo({ top: 0, behavior: "instant" }); };   // Safari: sicher ganz oben
+    vt.finished.finally(fertig);
+    setTimeout(() => { if (!erledigt) { wechsle(); fertig(); } }, 500);   // Sicherung: zeichnet der Browser gerade nicht, trotzdem wechseln
+  } else if (routedOnce && !reduceMotion()) sanftWechsel(toTop);
   else applyRoute();
   routedOnce = true;
 }
 /* Seitenwechsel sanft: alte Seite kurz ausblenden, im Unsichtbaren wechseln und nach oben, dann die neue weich einblenden.
    So sieht man weder den Sprung nach oben noch den Austausch – nur ein ruhiges Überblenden. Nur Deckkraft, keine Bewegung
    (das bleibt auch am Handy flüssig). Mehrere schnelle Klicks hintereinander: es zählt der letzte. */
-let wechselNr = 0;
+let wechselNr = 0, wechselLaeuft = false;
 async function sanftWechsel(toTop) {
   const nr = ++wechselNr, els = [document.querySelector("main"), document.querySelector("footer")].filter(Boolean);
-  const aus = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); });
+  const aus = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); });
   const frist = (ms) => new Promise((res) => setTimeout(res, ms));   // Sicherung: läuft keine Animation (Tab im Hintergrund), trotzdem wechseln
-  await Promise.race([Promise.all(aus.map((x) => x.finished.catch(() => {}))), frist(220)]);
+  await Promise.race([Promise.all(aus.map((x) => x.finished.catch(() => {}))), frist(320)]);
   if (nr !== wechselNr) return;   // inzwischen weitergeklickt
   applyRoute();
   if (toTop) window.scrollTo({ top: 0, behavior: "instant" });
   await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), frist(60)]);   // neue Seite erst fertig aufbauen lassen
   if (nr !== wechselNr) return;
-  const ein = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" }); });
-  setTimeout(() => ein.forEach((x) => { try { if (x.playState !== "finished") x.finish(); } catch (err) {} }), 700);   // nie unsichtbar stehen bleiben
+  const ein = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" }); });
+  setTimeout(() => ein.forEach((x) => { try { if (x.playState !== "finished") x.finish(); } catch (err) {} }), 900);   // nie unsichtbar stehen bleiben
 }
 function applyRoute() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
@@ -2154,7 +2163,7 @@ function applyRoute() {
   document.querySelectorAll("#mainNav a").forEach((a) => {   // aktuelle Seite im Menü markieren
     if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (v === "leuchttisch") replayTable();   // auflegen beginnt sofort, während die Seite einblendet
+  if (v === "leuchttisch") { if (wechselLaeuft) setTimeout(replayTable, 450); else replayTable(); }   // während des Überblendens nicht auflegen (sonst ruckelt es), erst danach   // auflegen beginnt sofort, während die Seite einblendet
   if (v === "bildstrecken") warmStrecken();   // aufgelegt wird nach dem Seitenwechsel (siehe route)
   if (v === "ueber-mich") heroEntwickeln();
   let t = null;
