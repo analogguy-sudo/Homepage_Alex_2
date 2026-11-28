@@ -2129,7 +2129,8 @@ let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
   const toTop = !tuerHash() || location.hash === "#top";
-  if (routedOnce && !reduceMotion() && document.startViewTransition) {
+  if (routedOnce && !reduceMotion() && isTouch()) leichtWechsel(toTop);   // Handy/Tablet: leicht, ohne Abfotografieren der Seite
+  else if (routedOnce && !reduceMotion() && document.startViewTransition) {
     // Überblendung des Browsers: alte und neue Seite liegen kurz übereinander – das wirkt am weichsten
     wechselLaeuft = true;
     let erledigt = false;
@@ -2146,6 +2147,29 @@ function route() {
    So sieht man weder den Sprung nach oben noch den Austausch – nur ein ruhiges Überblenden. Nur Deckkraft, keine Bewegung
    (das bleibt auch am Handy flüssig). Mehrere schnelle Klicks hintereinander: es zählt der letzte. */
 let wechselNr = 0, wechselLaeuft = false;
+/* Handy: neue Seite sofort einsetzen, kurz auf die Bilder warten, die man gleich sieht (höchstens ¼ s),
+   dann den Inhalt sanft ein Stück von unten hereingleiten lassen – wie bei Apple. Kein Abfotografieren der Seite,
+   keine Überblendung von Bildern, nur ein leichtes Bewegen eines fertigen Inhalts. */
+async function leichtWechsel(toTop) {
+  const nr = ++wechselNr, el = document.querySelector("main"), fuss = document.querySelector("footer");
+  [el, fuss].forEach((e) => e && e.getAnimations().forEach((x) => x.cancel()));
+  if (el) el.style.opacity = "0";
+  if (fuss) fuss.style.opacity = "0";
+  wechselLaeuft = true;
+  applyRoute();
+  if (toTop) window.scrollTo({ top: 0, behavior: "instant" });
+  const sichtbar = el ? [...el.querySelectorAll("img")].filter((im) => { const b = im.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }).slice(0, 8) : [];
+  await Promise.race([Promise.all(sichtbar.map((im) => (im.decode ? im.decode().catch(() => {}) : null))), new Promise((res) => setTimeout(res, 250))]);
+  if (nr !== wechselNr) return;
+  const unterseite = !!document.body.dataset.view;   // nur Unterseiten bewegen; die Startseite (Kino) nur einblenden
+  [el, fuss].forEach((e) => {
+    if (!e) return;
+    e.style.opacity = "";
+    e.animate(unterseite && e === el ? [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 650, easing: "cubic-bezier(.16,1,.3,1)" });
+  });
+  setTimeout(() => { if (nr === wechselNr) { wechselLaeuft = false; [el, fuss].forEach((e) => e && e.getAnimations().forEach((x) => { try { x.finish(); } catch (err) {} })); } }, 900);
+}
 async function sanftWechsel(toTop) {
   const nr = ++wechselNr, els = [document.querySelector("main"), document.querySelector("footer")].filter(Boolean);
   const aus = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); });
