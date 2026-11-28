@@ -2127,15 +2127,26 @@ let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
   const toTop = !tuerHash() || location.hash === "#top";
-  if (routedOnce && isTouch() && !reduceMotion()) {
-    applyRoute();
-    // Inhalt und Fußzeile gemeinsam einblenden (sonst springt die Fußzeile sichtbar an ihre neue Stelle)
-    [document.querySelector("main"), document.querySelector("footer")].forEach((e) => e && e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }));
-  } else if (routedOnce && document.startViewTransition && !reduceMotion()) {
-    const vt = startVT(applyRoute);
-    if (toTop) vt.finished.then(() => window.scrollTo({ top: 0, behavior: "instant" })).catch(() => {});   // Safari: sicher ganz oben
-  } else applyRoute();
+  if (routedOnce && !reduceMotion()) sanftWechsel(toTop);
+  else applyRoute();
   routedOnce = true;
+}
+/* Seitenwechsel sanft: alte Seite kurz ausblenden, im Unsichtbaren wechseln und nach oben, dann die neue weich einblenden.
+   So sieht man weder den Sprung nach oben noch den Austausch – nur ein ruhiges Überblenden. Nur Deckkraft, keine Bewegung
+   (das bleibt auch am Handy flüssig). Mehrere schnelle Klicks hintereinander: es zählt der letzte. */
+let wechselNr = 0;
+async function sanftWechsel(toTop) {
+  const nr = ++wechselNr, els = [document.querySelector("main"), document.querySelector("footer")].filter(Boolean);
+  const aus = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); });
+  const frist = (ms) => new Promise((res) => setTimeout(res, ms));   // Sicherung: läuft keine Animation (Tab im Hintergrund), trotzdem wechseln
+  await Promise.race([Promise.all(aus.map((x) => x.finished.catch(() => {}))), frist(220)]);
+  if (nr !== wechselNr) return;   // inzwischen weitergeklickt
+  applyRoute();
+  if (toTop) window.scrollTo({ top: 0, behavior: "instant" });
+  await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), frist(60)]);   // neue Seite erst fertig aufbauen lassen
+  if (nr !== wechselNr) return;
+  const ein = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" }); });
+  setTimeout(() => ein.forEach((x) => { try { if (x.playState !== "finished") x.finish(); } catch (err) {} }), 700);   // nie unsichtbar stehen bleiben
 }
 function applyRoute() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
