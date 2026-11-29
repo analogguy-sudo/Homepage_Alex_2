@@ -2134,10 +2134,30 @@ if (location.hash === "#kontaktbogen") { try { history.replaceState(null, "", "#
 let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
-  // Seitenwechsel wie auf apple.com: sofort und ohne Effekt – keine Wartezeit, kein Blitz, kein Ruckeln.
-  // Die Bewegung steckt im Inhalt (Kino, Blende, Auflegen, Einblenden beim Scrollen, Feder-Gleiten).
+  // Seitenwechsel wie auf apple.com: sofort und ohne Effekt – keine Wartezeit, kein Ruckeln.
+  // Nur wenn sich die Helligkeit stark ändert (dunkle Kino-Startseite ↔ helle Unterseite), legt sich kurz ein
+  // Schleier in der alten Farbe über alles und verblasst weich – so springt der Bildschirm nicht von Schwarz auf Hell.
+  const warDunkel = seiteDunkel();
+  const farbe = getComputedStyle(document.body).backgroundColor;
   applyRoute();
+  if (routedOnce && !reduceMotion() && warDunkel !== seiteDunkel()) schleier(warDunkel ? "#0b0b0b" : farbe);
   routedOnce = true;
+}
+/* Ist gerade die dunkle Kino-Startseite zu sehen (unabhängig vom Hell-/Dunkelmodus der Unterseiten)? */
+function seiteDunkel() {
+  if (document.body.dataset.view) return document.documentElement.dataset.theme === "dark";
+  return document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark";
+}
+/* Farbschleier: eine einfarbige Fläche über allem, die in gut einer halben Sekunde verblasst (nur Deckkraft – leicht) */
+function schleier(farbe) {
+  const s = document.createElement("div");
+  s.setAttribute("aria-hidden", "true");
+  s.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + farbe;
+  document.body.appendChild(s);
+  const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+  const weg = () => s.remove();
+  a.finished.then(weg, weg);
+  setTimeout(weg, 1200);   // Sicherung, falls die Animation nicht läuft
 }
 function applyRoute() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
