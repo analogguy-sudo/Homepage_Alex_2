@@ -2124,6 +2124,7 @@ const kurzname = (t) => String(t || "").toLowerCase().replace(/ä/g, "ae").repla
   .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const MIT_TUER = { bildstrecken: "Bildstrecken – Analoge Welt", leuchttisch: "Leuchttisch – Analoge Welt", "ueber-mich": "Über mich – Analoge Welt" };
 const TUER_START = window.TUER || null, TUER_START_PFAD = location.pathname;
+const TESTSEITE = /vorschau\.html$/.test(location.pathname);   // auf der Testseite bleibt die Adresse vorschau.html (sonst landet man beim Neuladen auf der echten Seite)
 let TUER = TUER_START;
 const tuerHash = () => location.hash.slice(1) || (TUER ? TUER.v : "");
 function tuerAusPfad() {   // welche Tür passt zur Adresse (ohne #)?
@@ -2152,7 +2153,7 @@ function tuerAuswahl() {   // Bildstrecke der Tür auswählen, sobald die Streck
 function tuerPruefen() {   // nach Klick (#…) oder Zurück-Geste: was gilt jetzt?
   if (location.hash) {
     TUER = null;
-    if (location.pathname !== "/") { try { history.replaceState(null, "", "/" + location.search + location.hash); } catch (e) {} }
+    if (location.pathname !== "/" && !TESTSEITE) { try { history.replaceState(null, "", "/" + location.search + location.hash); } catch (e) {} }
   } else { TUER = tuerAusPfad(); tuerAuswahl(); }
 }
 /* nach jedem Seitenwechsel: schöne Adresse in die Adresszeile (ohne neuen Verlaufseintrag) und passender Titel */
@@ -2166,6 +2167,7 @@ function pfadSync() {
     if (it && kurzname(it.title)) neu = { v, id: it.id };
     ziel = "/" + (neu.id ? kurzname(it.title) : v);
   } else if (!h) ziel = "/";
+  if (ziel && TESTSEITE) ziel = null;   // Testseite: Adresse nicht umschreiben
   if (ziel) {
     if (ziel !== location.pathname || location.hash) { try { history.replaceState(null, "", ziel + location.search); } catch (e) {} }
     TUER = neu;
@@ -2257,7 +2259,7 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest('a[href="#top"]');
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
-  if (location.hash || TUER) { TUER = null; try { history.pushState(null, "", "/" + location.search); } catch (err) {} route(); }
+  if (location.hash || TUER) { TUER = null; try { history.pushState(null, "", (TESTSEITE ? location.pathname : "/") + location.search); } catch (err) {} route(); }
   else gleiten(0);
 });
 
