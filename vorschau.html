@@ -2137,10 +2137,15 @@ function route() {
   // Seitenwechsel wie auf apple.com: sofort und ohne Effekt – keine Wartezeit, kein Ruckeln.
   // Nur wenn sich die Helligkeit stark ändert (dunkle Kino-Startseite ↔ helle Unterseite), legt sich kurz ein
   // Schleier in der alten Farbe über alles und verblasst weich – so springt der Bildschirm nicht von Schwarz auf Hell.
-  const warDunkel = seiteDunkel();
-  const farbe = getComputedStyle(document.body).backgroundColor;
-  applyRoute();
-  if (routedOnce && !reduceMotion() && warDunkel !== seiteDunkel()) schleier(warDunkel ? "#0b0b0b" : farbe);
+  const warDunkel = seiteDunkel(), farbe = getComputedStyle(document.body).backgroundColor;
+  const zielStart = !VIEWS.includes(tuerHash()) && !ALIAS[tuerHash()];
+  const wirdDunkel = zielStart ? (document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark") : document.documentElement.dataset.theme === "dark";
+  if (routedOnce && !reduceMotion() && warDunkel !== wirdDunkel) {
+    // erst den Schleier zeigen, dann (verdeckt) wechseln – die Arbeit beim Aufbauen (z. B. Kino) passiert unsichtbar
+    schleier(warDunkel ? "#0b0b0b" : farbe);
+    let fertig = false; const los = () => { if (fertig) return; fertig = true; applyRoute(); };
+    requestAnimationFrame(() => requestAnimationFrame(los)); setTimeout(los, 80);
+  } else applyRoute();
   routedOnce = true;
 }
 /* Ist gerade die dunkle Kino-Startseite zu sehen (unabhängig vom Hell-/Dunkelmodus der Unterseiten)? */
@@ -2154,10 +2159,11 @@ function schleier(farbe) {
   s.setAttribute("aria-hidden", "true");
   s.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + farbe;
   document.body.appendChild(s);
-  const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 650, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+  // kurz stehen lassen (dahinter wird gewechselt), dann weich verblassen
+  const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 180, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
   const weg = () => s.remove();
   a.finished.then(weg, weg);
-  setTimeout(weg, 1200);   // Sicherung, falls die Animation nicht läuft
+  setTimeout(weg, 1500);   // Sicherung, falls die Animation nicht läuft
 }
 function applyRoute() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
@@ -2166,7 +2172,9 @@ function applyRoute() {
     if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (v === "leuchttisch") replayTable();   // sofort auflegen – die Seite ist dabei noch unsichtbar, also kein Flackern   // auflegen beginnt sofort, während die Seite einblendet
-  if (v === "bildstrecken") warmStrecken();   // aufgelegt wird nach dem Seitenwechsel (siehe route)
+  if (v === "bildstrecken") warmStrecken();
+  // am großen Bildschirm steht die Liste links – rechts gleich die erste Strecke zeigen statt einer leeren Fläche
+  if (v === "bildstrecken" && projSel.bildstrecke === null && projects.length && matchMedia("(min-width: 1101px)").matches) { projSel.bildstrecke = 0; renderCards(); }   // aufgelegt wird nach dem Seitenwechsel (siehe route)
   if (v === "ueber-mich") heroEntwickeln();
   let t = null;
   // Titelblatt (#top, z. B. Logo): ganz nach oben, sonst verdeckt die Kopfzeile den oberen Bildrand
@@ -2427,9 +2435,9 @@ function kinoLauf(buehne, pics, zeileVon, gross, still, alle) {
     else { await blende.schliessen(620); cur.classList.remove("on"); nxt.classList.add("on"); z.textContent = zeileVon(pics[nxt._k]); await new Promise((r) => setTimeout(r, 140)); await blende.oeffnen(1050); }
     cur.remove(); cur = nxt; i = nxt._k; z.textContent = zeileVon(pics[i]);
     vorbereiten();
-    setTimeout(weiter, 5600);
+    setTimeout(weiter, 3400);   // Standzeit eines Fotos (vorher 5,6 s) – mehr Bilder, gleiche Blende
   };
-  setTimeout(weiter, 6200);
+  setTimeout(weiter, 4200);
   kinoMehr(alle || pics);
 }
 /* Vorschaubild ohne weißen Rand: Bild so weit vergrößern, dass der Rand aus dem Rahmen fällt */
