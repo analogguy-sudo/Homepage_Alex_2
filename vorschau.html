@@ -727,7 +727,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .frame35:focus-visible { outline: 2px solid #f0b94e; outline-offset: 2px; }
   /* Lupe (nur mit Maus): vergrößert, was unter ihr liegt */
   .loupe {
-    position: absolute; z-index: 5; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; pointer-events: none;
+    position: absolute; left: 0; top: 0; z-index: 5; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; pointer-events: none; will-change: translate;
     background-color: #060605; background-repeat: no-repeat; opacity: 0; transform: scale(.85); transition: opacity .15s, transform .2s;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 0 18px rgba(0,0,0,.35), 0 0 0 6px #1c1c1c, 0 0 0 8px #6f6f6c, 0 0 0 9px #1c1c1c, 0 18px 36px rgba(0,0,0,.45);
   }
@@ -1568,8 +1568,11 @@ function setupLoupe(grid) {
   grid.classList.add("has-loupe");
   loupe = document.createElement("div"); loupe.className = "loupe"; loupe.setAttribute("aria-hidden", "true"); grid.appendChild(loupe);
   const Z = 2.6, R = 95;
-  let cur = null;
-  grid.addEventListener("pointermove", (e) => {
+  let cur = null, ev = null, geplant = false;
+  // höchstens einmal pro Bildschirmbild rechnen; verschoben wird per translate (kein Neuberechnen der Seite)
+  grid.addEventListener("pointermove", (e) => { ev = e; if (!geplant) { geplant = true; requestAnimationFrame(lupeZeichnen); } });
+  function lupeZeichnen() {
+    geplant = false; const e = ev; if (!e) return;
     const fr = e.target.closest && e.target.closest(".frame35");
     if (!fr || e.pointerType !== "mouse") { hideLoupe(); cur = null; return; }
     const img = fr.querySelector("img"), p = state.shown[+fr.dataset.i];
@@ -1584,12 +1587,12 @@ function setupLoupe(grid) {
     const cw = r > boxR ? fb.width : fb.height * r, ch = r > boxR ? fb.width / r : fb.height;
     const cx = fb.left + (fb.width - cw) / 2, cy = fb.top + (fb.height - ch) / 2;
     const x = e.clientX - cx, y = e.clientY - cy;
-    loupe.style.left = (e.clientX - gb.left) + "px"; loupe.style.top = (e.clientY - gb.top) + "px";
+    loupe.style.translate = (e.clientX - gb.left) + "px " + (e.clientY - gb.top) + "px";
     loupe.style.backgroundSize = (cw * Z) + "px " + (ch * Z) + "px";
     loupe.style.backgroundPosition = (R - x * Z) + "px " + (R - y * Z) + "px";
     loupe.classList.add("on");
-  });
-  grid.addEventListener("pointerleave", () => { hideLoupe(); cur = null; });
+  }
+  grid.addEventListener("pointerleave", () => { ev = null; hideLoupe(); cur = null; });
 }
 
 /* ---------- Lightbox ---------- */
@@ -2129,7 +2132,7 @@ let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
   const toTop = !tuerHash() || location.hash === "#top";
-  if (routedOnce && !reduceMotion() && isTouch()) leichtWechsel(toTop);   // Handy/Tablet: leicht, ohne Abfotografieren der Seite
+  if (routedOnce && !reduceMotion()) leichtWechsel(toTop);   // überall leicht, ohne Abfotografieren der Seite (die Überblendung des Browsers flackerte bei Bildern)
   else if (routedOnce && !reduceMotion() && document.startViewTransition) {
     // Überblendung des Browsers: alte und neue Seite liegen kurz übereinander – das wirkt am weichsten
     wechselLaeuft = true;
@@ -2165,10 +2168,10 @@ async function leichtWechsel(toTop) {
   [el, fuss].forEach((e) => {
     if (!e) return;
     e.style.opacity = "";
-    e.animate(unterseite && e === el ? [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 650, easing: "cubic-bezier(.16,1,.3,1)" });
+    e.animate(unterseite && e === el ? [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" });
   });
-  setTimeout(() => { if (nr === wechselNr) { wechselLaeuft = false; [el, fuss].forEach((e) => e && e.getAnimations().forEach((x) => { try { x.finish(); } catch (err) {} })); } }, 900);
+  setTimeout(() => { if (nr === wechselNr) { wechselLaeuft = false; [el, fuss].forEach((e) => e && e.getAnimations().forEach((x) => { try { x.finish(); } catch (err) {} })); } }, 1200);
 }
 async function sanftWechsel(toTop) {
   const nr = ++wechselNr, els = [document.querySelector("main"), document.querySelector("footer")].filter(Boolean);
@@ -2189,7 +2192,7 @@ function applyRoute() {
   document.querySelectorAll("#mainNav a").forEach((a) => {   // aktuelle Seite im Menü markieren
     if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (v === "leuchttisch") { if (wechselLaeuft) setTimeout(replayTable, 450); else replayTable(); }   // während des Überblendens nicht auflegen (sonst ruckelt es), erst danach   // auflegen beginnt sofort, während die Seite einblendet
+  if (v === "leuchttisch") replayTable();   // sofort auflegen – die Seite ist dabei noch unsichtbar, also kein Flackern   // auflegen beginnt sofort, während die Seite einblendet
   if (v === "bildstrecken") warmStrecken();   // aufgelegt wird nach dem Seitenwechsel (siehe route)
   if (v === "ueber-mich") heroEntwickeln();
   let t = null;
@@ -2468,10 +2471,12 @@ function tischLupe(tisch) {
   const lupe = document.createElement("div"); lupe.className = "tlupe"; lupe.setAttribute("aria-hidden", "true");
   tisch.appendChild(lupe);
   const S = 2.4, R = 110;
-  let rahmen = [], tischR = null, x = 0, y = 0, geplant = false;
+  let rahmen = [], tischR = null, x = 0, y = 0, geplant = false, veraltet = true, gemessen = 0;
   const messen = () => { tischR = tisch.getBoundingClientRect(); rahmen = [...tisch.querySelectorAll(".km-streifen img")].map((im) => ({ im, r: im.getBoundingClientRect() })); };
   const zeichnen = () => {
     geplant = false;
+    // neu messen nur nach dem Scrollen oder in der ersten Sekunde (Streifen werden noch aufgelegt) – nicht bei jeder Bewegung
+    if (veraltet || performance.now() - gemessen < 1200) { messen(); veraltet = false; }
     lupe.style.transform = `translate(${x - tischR.left - R}px, ${y - tischR.top - R}px)`;
     const t = rahmen.find(({ r }) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
     if (t) {
@@ -2480,10 +2485,11 @@ function tischLupe(tisch) {
       lupe.style.backgroundPosition = `${R - (x - t.r.left) * S}px ${R - (y - t.r.top) * S}px`;
     } else lupe.style.backgroundImage = "none";
   };
-  tisch.addEventListener("pointerenter", (e) => { messen(); x = e.clientX; y = e.clientY; zeichnen(); lupe.classList.add("an"); });
+  tisch.addEventListener("pointerenter", (e) => { veraltet = true; gemessen = performance.now(); x = e.clientX; y = e.clientY; zeichnen(); lupe.classList.add("an"); });
   tisch.addEventListener("pointerleave", () => lupe.classList.remove("an"));
   tisch.addEventListener("pointermove", (e) => { x = e.clientX; y = e.clientY; if (!geplant) { geplant = true; requestAnimationFrame(zeichnen); } });
-  addEventListener("scroll", () => { if (lupe.classList.contains("an")) messen(); }, { passive: true });
+  addEventListener("scroll", () => { veraltet = true; }, { passive: true });
+  addEventListener("resize", () => { veraltet = true; });
 }
 /* unter dem Kino: die drei Rubriken als eigene Abschnitte zum Hineinscrollen */
 function kinoMehr(pics) {
