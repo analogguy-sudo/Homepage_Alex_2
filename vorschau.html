@@ -1193,6 +1193,11 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .uleiste-halter .sleiste { gap: 2.4rem; padding: 1.05rem 0 .95rem; }
   .uleiste-halter .sleiste a { font-size: .95rem; letter-spacing: .16em; color: var(--ink); opacity: .55; border-bottom-width: 2px; }
   .uleiste-halter .sleiste a:hover, .uleiste-halter .sleiste a[aria-current="page"] { opacity: 1; }
+  /* Über mich: Weiterblättern unter dem Kontakt-Block; ruhigere, gleichmäßige Abstände */
+  .ue-pager { display: none; }
+  body[data-view="ueber-mich"] .ue-pager { display: block; }
+  #kontakt { margin-top: clamp(3rem, 6vw, 5rem); padding: clamp(2.8rem, 6vw, 4.5rem) 0; }
+  #equipment { padding-bottom: 0; }
 </style>
 </head>
 
@@ -1318,6 +1323,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
       </p>
     </div>
   </section>
+  <div class="wrap ue-pager" id="uePager"></div>
 
 </main>
 <button type="button" class="back-to-photo" id="backToPhoto" hidden>← <span>Zurück zum Bild</span></button>
@@ -1928,7 +1934,8 @@ function renderPagers() {
   document.querySelectorAll(".pager").forEach((n) => n.remove());
   PAGES.slice(1).forEach((id) => {
     // „Über mich“ endet mit dem Kontakt, dort steht das Weiterblättern
-    const wrap = document.querySelector("#" + (id === "ueber-mich" ? "kontakt" : id) + " .wrap"); if (!wrap) return;
+    // bei „Über mich“ steht das Weiterblättern unter dem Kontakt-Block (nicht darin)
+    const wrap = id === "ueber-mich" ? $("uePager") : document.querySelector("#" + id + " .wrap"); if (!wrap) return;
     let nav = wrap.querySelector(":scope > .pager");
     if (!nav) { nav = document.createElement("nav"); nav.className = "pager"; wrap.appendChild(nav); }
     nav.setAttribute("aria-label", lang === "en" ? "Turn the page" : "Weiterblättern");
