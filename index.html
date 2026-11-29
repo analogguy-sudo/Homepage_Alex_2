@@ -553,18 +553,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pager span { font-family: var(--display); font-size: clamp(1.4rem, 4vw, 1.9rem); text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; }
   .pager a:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
-  /* Seitenwechsel: sanftes Überblenden (nur wo der Browser es kann und Bewegung erwünscht ist) */
-  /* Seitenwechsel wie bei Apple: die alte Seite tritt schnell und still zurück, die neue kommt ein kleines Stück
-     von unten und kommt mit einer weichen Feder zur Ruhe (schnell los, lange sanft aus). Die Kopfzeile hat einen
-     eigenen Namen (site-head) und bleibt dabei ruhig stehen. */
-  ::view-transition-old(root) { animation: vtOut .24s cubic-bezier(.4,0,1,1) both; }
-  ::view-transition-new(root) { animation: vtIn .8s .06s cubic-bezier(.16,1,.3,1) both; }
-  @keyframes vtOut { to { opacity: 0; } }
-  @keyframes vtIn { from { opacity: 0; transform: translateY(18px); } }
-
   @media (prefers-reduced-motion: reduce) {
     img.is-in { animation: none; opacity: 1; }
-    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   }
 
   /* ==========================================================================
@@ -1114,10 +1104,6 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Strich von Anfang an deutlich; er wird nur länger, wenn die Maus wirklich auf dem Link ist (nicht beim Scrollen über den Abschnitt) */
   .km-kopf a::before { content: ""; width: 3rem; height: 1px; background: currentColor; transition: width .35s cubic-bezier(.3,.6,.2,1); }
   .km-kopf a:hover::before, .km-kopf a:focus-visible::before { width: 4.4rem; }
-  .km-raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .km-raster button { padding: 0; border: 0; background: #111; cursor: zoom-in; aspect-ratio: 1; overflow: hidden; }
-  .km-raster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
-  .km-raster button:hover img { transform: scale(1.04); }
   .km-strecken { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
   .km-strecken button { padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
     display: flex; flex-direction: column; justify-content: flex-start; align-self: start; }   /* Bilder oben bündig, auch wenn ein Titel zweizeilig ist */
@@ -1154,8 +1140,6 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
   .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
   .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
-  .zurueck-strecken { display: inline-block; margin: 0 0 1.6rem; font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; }
-  .zurueck-strecken:hover { color: var(--ink); }
   /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
   @media (min-width: 821px) {
     #ueber-mich .about { grid-template-columns: minmax(0, 60ch) 1fr; }
@@ -1195,6 +1179,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Über mich: Weiterblättern unter dem Kontakt-Block; ruhigere, gleichmäßige Abstände */
   .ue-pager { display: none; }
   body[data-view="ueber-mich"] .ue-pager { display: block; }
+  .ue-pager .pager { margin-top: clamp(1.2rem, 2.5vw, 2rem); }
   #kontakt { margin-top: clamp(3rem, 6vw, 5rem); padding: clamp(2.8rem, 6vw, 4.5rem) 0; }
   #equipment { padding-bottom: 0; }
   /* Equipment wie die Bildstrecken: ausgewogene Reihen; keine doppelte Linie unter der Kapitel-Leiste; kleinere Lücke vor dem Kontakt */
@@ -2073,9 +2058,7 @@ function renderKind(kind, pre) {
         const akt = leiste.querySelector('[aria-current="page"]'); if (akt && sel !== null) requestAnimationFrame(() => { try { akt.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); } catch (e) {} });
       }
     }
-    if (sel !== null && items[sel]) {
-      // Strecke gewählt: die Leiste oben führt zurück zur Übersicht
-    } else if (items.length) {
+    if (sel === null && items.length) {   // keine Strecke gewählt: Übersicht als Kacheln (mit Auswahl führt die Leiste zurück)
       const gruppen = [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]];
       gruppen.forEach(([titel, liste]) => {
         if (!liste.length) return;
@@ -2099,19 +2082,11 @@ function renderKind(kind, pre) {
       });
     }
   }
+  // Projekte: einfache Liste zum Auswählen (Bildstrecken haben oben ihre Kacheln und die Leiste)
   if (!strecke) items.forEach((p, i) => {
-    if (strecke && p.bereich !== "allgemein" && (i === 0 || items[i - 1].bereich === "allgemein")) {
-      const sub = document.createElement("p"); sub.className = "filters-sub"; sub.textContent = tr("Reisen & Touren"); list.appendChild(sub);
-    }
-    // Bildstrecken als echte Links auf ihre eigene Adresse (/andalusien …), damit Suchmaschinen sie finden;
-    // ein normaler Klick bleibt auf der Seite und blendet die Strecke wie bisher ein
-    const b = document.createElement(strecke && kurzname(p.title) ? "a" : "button"); b.className = "chip"; b.textContent = tr(p.title);
-    if (b.tagName === "A") { b.href = "/" + kurzname(p.title); b.setAttribute("role", "button"); } else b.type = "button";
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = tr(p.title);
     b.setAttribute("aria-pressed", String(i === sel));
-    b.addEventListener("click", (e) => {
-      if (b.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;   // neuer Tab o. Ä.: Link normal öffnen
-      e.preventDefault(); switchItem(kind, pre, items, sel === i ? null : i);
-    });
+    b.addEventListener("click", () => switchItem(kind, pre, items, sel === i ? null : i));
     list.appendChild(b);
   });
   const p = items[sel]; if (!p) return;
@@ -2270,9 +2245,8 @@ if (location.hash === "#kontaktbogen") { try { history.replaceState(null, "", "#
 let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
-  // Seitenwechsel wie auf apple.com: sofort und ohne Effekt – keine Wartezeit, kein Ruckeln.
-  // Nur wenn sich die Helligkeit stark ändert (dunkle Kino-Startseite ↔ helle Unterseite), legt sich kurz ein
-  // Schleier in der alten Farbe über alles und verblasst weich – so springt der Bildschirm nicht von Schwarz auf Hell.
+  // Seitenwechsel: ein Schleier in der alten Farbe legt sich kurz darüber, dahinter wird gewechselt, dann verblasst er weich.
+  // Zwischen Unterseiten bleibt die Kopfzeile stehen; zwischen dunkler Startseite und heller Unterseite deckt er alles.
   const warDunkel = seiteDunkel(), farbe = getComputedStyle(document.body).backgroundColor;
   const zielStart = !VIEWS.includes(tuerHash()) && !ALIAS[tuerHash()];
   const wirdDunkel = zielStart ? (document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark") : document.documentElement.dataset.theme === "dark";
