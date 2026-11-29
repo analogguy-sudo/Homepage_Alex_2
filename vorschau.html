@@ -1150,13 +1150,18 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   @media (min-width: 700px) { .skacheln { grid-template-columns: repeat(min(var(--n, 2), 2), 1fr); } }
   @media (min-width: 1000px) { .skacheln { grid-template-columns: repeat(var(--n, 3), 1fr); gap: 2.6rem 2.2rem; } }
   .skachel { display: block; color: inherit; text-decoration: none; }
-  .skachel .bild { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--rule); }
+  .skachel .bild { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--rule); }
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
   .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
   .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
   .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
   .zurueck-strecken { display: inline-block; margin: 0 0 1.6rem; font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; }
   .zurueck-strecken:hover { color: var(--ink); }
+  /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
+  @media (min-width: 821px) {
+    #ueber-mich .about { grid-template-columns: minmax(0, 60ch) 1fr; }
+    #ueber-mich .about > .strip { justify-self: end; width: min(300px, 24vw); }
+  }
 </style>
 </head>
 
@@ -1484,6 +1489,8 @@ function renderHero(p) {
 let heroN = 0;
 function heroEntwickeln() {
   const im = $("heroImg"), n = ++heroN;
+  // beim Wechsel innerhalb der Seite blendet schon der Übergang weich ein – kein zweiter, eigener Effekt
+  if (typeof routedOnce !== "undefined" && routedOnce) { im.classList.remove("wait", "develop"); return; }
   im.classList.remove("develop"); im.classList.add("wait");
   const go = () => { if (n !== heroN) return; im.classList.remove("wait"); void im.offsetWidth; im.classList.add("develop"); };
   const geladen = (im.complete && im.naturalWidth) ? Promise.resolve()
