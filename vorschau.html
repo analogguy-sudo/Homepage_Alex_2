@@ -1169,6 +1169,17 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .sleiste a { flex: none; font-family: var(--edge); font-weight: 600; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; padding-bottom: .2rem; border-bottom: 1.5px solid transparent; transition: color .2s, border-color .2s; }
   .sleiste a:hover { color: var(--ink); }
   .sleiste a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+  /* „Über mich“ in drei Kapiteln: mitlaufende Leiste, mehr Luft, kleine Kapitelnummern, Kontakt als ruhiger Abschluss */
+  .uleiste-halter { display: none; position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; background: var(--paper); }
+  body[data-view="ueber-mich"] .uleiste-halter { display: block; }
+  .uleiste-halter .sleiste { position: static; margin: 0; }
+  .kapnr { margin: 0 0 .35rem; font-family: var(--edge); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+  #equipment > .wrap { margin-top: clamp(4rem, 9vw, 8rem); padding-top: clamp(2rem, 4vw, 3rem); }
+  #kontakt { margin-top: clamp(4rem, 9vw, 8rem); padding: clamp(3rem, 7vw, 6rem) 0; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+  #kontakt > .wrap { border-top: 0; margin-top: 0; padding-top: 0; }
+  #kontakt h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 1.4rem; }
+  #kontakt .mail { font-size: clamp(1.3rem, 2.6vw, 1.8rem); }
+  #kontakt .other { margin-top: 1.6rem; line-height: 1.9; }
 </style>
 </head>
 
@@ -1249,7 +1260,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   </div>
 </div></section>
 
-<section class="view" id="ueber-mich" aria-labelledby="about-titel">
+<div class="wrap uleiste-halter"><nav class="sleiste uleiste" aria-label="Über mich"><a href="#ueber-mich" data-z="ueber-mich" aria-current="page">Über mich</a><a href="#equipment" data-z="equipment">Equipment</a><a href="#kontakt" data-z="kontakt">Kontakt</a></nav></div>
+  <section class="view" id="ueber-mich" aria-labelledby="about-titel">
     <div class="wrap about">
       <div>
         <h1 class="vh" id="about-titel">Über mich</h1>
@@ -1264,6 +1276,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   </section>
 
   <section class="view" id="equipment" aria-labelledby="equip-titel"><div class="wrap">
+  <p class="kapnr">03.1</p>
   <h2 id="equip-titel">Equipment</h2>
   <div class="equip">
     <!-- Kameras kommen aus der Tabelle „cameras“ (im Admin pflegbar). Die Liste hier ist nur der Rückfall, falls das Laden scheitert. -->
@@ -1281,7 +1294,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
 
 <section class="contact view" id="kontakt" aria-labelledby="kontakt-titel">
     <div class="wrap">
-      <h2 id="kontakt-titel">Kontakt</h2>
+      <p class="kapnr">03.2 · Kontakt</p>
+      <h2 id="kontakt-titel">Schreib mir</h2>
       <a class="mail" id="mail"></a>
       <p class="other">
         <span id="insta">Instagram: <a rel="noopener"></a></span>
@@ -1847,7 +1861,7 @@ loadPhotos().then((photos) => {
 const EN = {
   "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
-  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact",
+  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
   "Menschen & Porträts": "People & portraits", "Stadtbild": "Cityscape", "Landschaft & Natur": "Landscape & nature", "Andalusien": "Andalusia", "Burgruinen zwischen Pfalz und Elsass": "Castle ruins between the Palatinate and Alsace", "Öffnen": "Open",
   "Fotos werden geladen …": "Loading photos …",
@@ -2234,6 +2248,24 @@ function route() {
   routedOnce = true;
 }
 /* Ist gerade die dunkle Kino-Startseite zu sehen (unabhängig vom Hell-/Dunkelmodus der Unterseiten)? */
+/* „Über mich“: Kapitel-Leiste – gleitet weich zum Kapitel (kein Seitenwechsel), das sichtbare Kapitel ist unterstrichen */
+document.querySelectorAll(".uleiste a").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();
+  const z = document.getElementById(a.dataset.z), leiste = document.querySelector(".uleiste-halter");
+  const ziel = a.dataset.z === "ueber-mich" ? 0 : z.getBoundingClientRect().top + scrollY - (leiste ? leiste.offsetHeight : 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 16) + 16;
+  gleiten(ziel);
+}));
+if (window.IntersectionObserver) {
+  const sicht = new Map();
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => sicht.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+    const ids = ["ueber-mich", "equipment", "kontakt"];
+    let akt = ids.filter((id) => (sicht.get(id) || 0) > 0).pop() || "ueber-mich";
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 40) akt = "kontakt";
+    document.querySelectorAll(".uleiste a").forEach((a) => { if (a.dataset.z === akt) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }, { rootMargin: "-35% 0px -55% 0px", threshold: [0, .01] });
+  ["ueber-mich", "equipment", "kontakt"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+}
 function seiteDunkel() {
   if (document.body.dataset.view) return document.documentElement.dataset.theme === "dark";
   return document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark";
