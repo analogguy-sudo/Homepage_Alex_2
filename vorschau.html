@@ -1148,7 +1148,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .sheet.uebersicht .filters-sub { margin: 0 0 1rem; font-size: .8rem; }
   .skacheln { display: grid; grid-template-columns: 1fr; gap: 2.4rem 1.8rem; margin: 0 0 3rem; }
   @media (min-width: 700px) { .skacheln { grid-template-columns: repeat(min(var(--n, 2), 2), 1fr); } }
-  @media (min-width: 1000px) { .skacheln { grid-template-columns: repeat(var(--n, 3), 1fr); gap: 2.6rem 2.2rem; } }
+  @media (min-width: 1000px) { .skacheln { grid-template-columns: repeat(6, 1fr); gap: 2.6rem 2.2rem; } .skachel { grid-column: span var(--span, 2); } }
   .skachel { display: block; color: inherit; text-decoration: none; }
   .skachel .bild { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--rule); }
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
@@ -1162,6 +1162,13 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     #ueber-mich .about { grid-template-columns: minmax(0, 60ch) 1fr; }
     #ueber-mich .about > .strip { justify-self: end; width: min(300px, 24vw); }
   }
+  /* mitlaufende Strecken-Leiste: schmal, ruhig, bleibt unter der Kopfzeile stehen */
+  .sleiste { position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; display: flex; gap: 1.6rem; overflow-x: auto; scrollbar-width: none;
+    margin: 0 0 2rem; padding: .85rem 0 .75rem; background: var(--paper); border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .sleiste::-webkit-scrollbar { display: none; }
+  .sleiste a { flex: none; font-family: var(--edge); font-weight: 600; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; padding-bottom: .2rem; border-bottom: 1.5px solid transparent; transition: color .2s, border-color .2s; }
+  .sleiste a:hover { color: var(--ink); }
+  .sleiste a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
 </style>
 </head>
 
@@ -1997,15 +2004,33 @@ function renderKind(kind, pre) {
       e.preventDefault(); switchItem(kind, pre, items, i);
       if (i !== null) window.scrollTo({ top: 0, behavior: "instant" });
     });
+    // dezente Leiste, die beim Scrollen oben mitläuft: „← Alle“ und alle Strecken, die aktuelle unterstrichen
+    if (sheet) {
+      let leiste = sheet.querySelector(":scope > .sleiste");
+      if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr("Bildstrecken")); sheet.prepend(leiste); }
+      leiste.innerHTML = "";
+      if (items.length) {
+        const alle = document.createElement("a"); alle.href = "/bildstrecken"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
+        verlinke(alle, null); leiste.appendChild(alle);
+        items.forEach((p, i) => {
+          const a = document.createElement("a"); a.href = "/" + kurzname(p.title); a.textContent = tr(p.title);
+          if (i === sel) a.setAttribute("aria-current", "page");
+          verlinke(a, i); leiste.appendChild(a);
+        });
+        const akt = leiste.querySelector('[aria-current="page"]'); if (akt && sel !== null) requestAnimationFrame(() => { try { akt.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); } catch (e) {} });
+      }
+    }
     if (sel !== null && items[sel]) {
-      const z = document.createElement("a"); z.className = "zurueck-strecken"; z.href = "/bildstrecken"; z.textContent = "← " + tr("Alle Bildstrecken");
-      verlinke(z, null); list.appendChild(z);
+      // Strecke gewählt: die Leiste oben führt zurück zur Übersicht
     } else if (items.length) {
       const gruppen = [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]];
       gruppen.forEach(([titel, liste]) => {
         if (!liste.length) return;
         const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf);
         const raster = document.createElement("div"); raster.className = "skacheln"; raster.style.setProperty("--n", Math.min(3, liste.length));
+        // ausgewogene Reihen: nie eine Kachel allein – z. B. 4 → 2+2, 5 → 3+2, 7 → 3+2+2 (jede Reihe füllt die Breite)
+        const reihen = Math.ceil(liste.length / 3), basis = Math.floor(liste.length / reihen), mehr = liste.length % reihen, breite = [];
+        for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
         liste.forEach((p) => {
           const i = items.indexOf(p), f = state.all.find((x) => x.strecke === p.id);
           const a = document.createElement("a"); a.className = "skachel"; a.href = "/" + kurzname(p.title);
@@ -2014,6 +2039,7 @@ function renderKind(kind, pre) {
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
           a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
           a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
+          a.style.setProperty("--span", breite[liste.indexOf(p)] || 2);
           verlinke(a, i); raster.appendChild(a);
         });
         list.appendChild(raster);
