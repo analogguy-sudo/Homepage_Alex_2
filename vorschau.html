@@ -1142,6 +1142,19 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .ig-einladung { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .35rem 1rem; margin: 3.5rem auto 1rem; padding-top: 1.6rem; border-top: 1px solid var(--rule); max-width: 40rem; text-align: center; color: var(--ink-soft); font-style: italic; }
   .ig-einladung a { font-family: var(--edge); font-style: normal; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .95rem; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink-soft); padding-bottom: .15rem; }
   .ig-einladung a:hover { border-color: var(--ink); }
+  /* Bildstrecken: Übersicht als Kacheln über die ganze Breite, eine gewählte Strecke ebenfalls über die ganze Breite */
+  .sheet.uebersicht, .sheet.auswahl { display: block; }
+  .sheet.uebersicht .filters, .sheet.auswahl .filters { position: static; display: block; }
+  .sheet.uebersicht .filters-sub { margin: 0 0 1rem; font-size: .8rem; }
+  .skacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2.4rem 1.8rem; margin: 0 0 3rem; }
+  .skachel { display: block; color: inherit; text-decoration: none; }
+  .skachel .bild { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--rule); }
+  .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+  .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
+  .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
+  .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
+  .zurueck-strecken { display: inline-block; margin: 0 0 1.6rem; font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; }
+  .zurueck-strecken:hover { color: var(--ink); }
 </style>
 </head>
 
@@ -1816,7 +1829,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -1965,7 +1978,38 @@ function renderKind(kind, pre) {
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
   hint.style.visibility = items.length && sel !== null ? "hidden" : "";
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
-  items.forEach((p, i) => {
+  if (strecke) {
+    // Bildstrecken: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto, in Themen und Reisen verteilt);
+    // mit Auswahl nur die Strecke, darüber „← Alle Bildstrecken“
+    const sheet = list.closest(".sheet");
+    if (sheet) { sheet.classList.toggle("uebersicht", sel === null); sheet.classList.toggle("auswahl", sel !== null); }
+    const verlinke = (el, i) => el.addEventListener("click", (e) => {
+      if (el.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;   // neuer Tab: Link normal öffnen
+      e.preventDefault(); switchItem(kind, pre, items, i);
+      if (i !== null) window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    if (sel !== null && items[sel]) {
+      const z = document.createElement("a"); z.className = "zurueck-strecken"; z.href = "/bildstrecken"; z.textContent = "← " + tr("Alle Bildstrecken");
+      verlinke(z, null); list.appendChild(z);
+    } else if (items.length) {
+      const gruppen = [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]];
+      gruppen.forEach(([titel, liste]) => {
+        if (!liste.length) return;
+        const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf);
+        const raster = document.createElement("div"); raster.className = "skacheln";
+        liste.forEach((p) => {
+          const i = items.indexOf(p), f = state.all.find((x) => x.strecke === p.id);
+          const a = document.createElement("a"); a.className = "skachel"; a.href = "/" + kurzname(p.title);
+          const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
+          a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
+          a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
+          verlinke(a, i); raster.appendChild(a);
+        });
+        list.appendChild(raster);
+      });
+    }
+  }
+  if (!strecke) items.forEach((p, i) => {
     if (strecke && p.bereich !== "allgemein" && (i === 0 || items[i - 1].bereich === "allgemein")) {
       const sub = document.createElement("p"); sub.className = "filters-sub"; sub.textContent = tr("Reisen & Touren"); list.appendChild(sub);
     }
@@ -2115,7 +2159,7 @@ function tuerPruefen() {   // nach Klick (#…) oder Zurück-Geste: was gilt jet
 function pfadSync() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
   let ziel = null, neu = null;
-  if (v === "bildstrecken" && TUER && TUER.id && projSel.bildstrecke === null) { document.title = tuerTitel(); return; }   // Strecken noch nicht geladen: Tür behalten
+  if (v === "bildstrecken" && TUER && TUER.id && projSel.bildstrecke === null && !projLoaded) { document.title = tuerTitel(); return; }   // Strecken noch nicht geladen: Tür behalten
   if (MIT_TUER[v] && !ALIAS[h]) {
     neu = { v };
     const it = v === "bildstrecken" && projSel.bildstrecke !== null ? streckenItems()[projSel.bildstrecke] : null;
@@ -2173,8 +2217,7 @@ function applyRoute() {
   });
   if (v === "leuchttisch") replayTable();   // sofort auflegen – die Seite ist dabei noch unsichtbar, also kein Flackern   // auflegen beginnt sofort, während die Seite einblendet
   if (v === "bildstrecken") warmStrecken();
-  // am großen Bildschirm steht die Liste links – rechts gleich die erste Strecke zeigen statt einer leeren Fläche
-  if (v === "bildstrecken" && projSel.bildstrecke === null && projects.length && matchMedia("(min-width: 1101px)").matches) { projSel.bildstrecke = 0; renderCards(); }   // aufgelegt wird nach dem Seitenwechsel (siehe route)
+   // aufgelegt wird nach dem Seitenwechsel (siehe route)
   if (v === "ueber-mich") heroEntwickeln();
   let t = null;
   // Titelblatt (#top, z. B. Logo): ganz nach oben, sonst verdeckt die Kopfzeile den oberen Bildrand
