@@ -729,7 +729,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Lupe (nur mit Maus): vergrößert, was unter ihr liegt */
   .loupe {
     position: absolute; left: 0; top: 0; z-index: 5; width: 190px; height: 190px; margin: -95px 0 0 -95px; border-radius: 50%; pointer-events: none; will-change: translate;
-    background-color: #060605; background-repeat: no-repeat; opacity: 0; transform: scale(.85); transition: opacity .15s, transform .2s;
+    background-color: #060605; background-repeat: no-repeat; opacity: 0; transform: scale(.9); transition: opacity .12s, transform .16s;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 0 18px rgba(0,0,0,.35), 0 0 0 6px #1c1c1c, 0 0 0 8px #6f6f6c, 0 0 0 9px #1c1c1c, 0 18px 36px rgba(0,0,0,.45);
   }
   .loupe.on { opacity: 1; transform: none; }
@@ -1199,6 +1199,14 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   body[data-view="ueber-mich"] .ue-pager { display: block; }
   #kontakt { margin-top: clamp(3rem, 6vw, 5rem); padding: clamp(2.8rem, 6vw, 4.5rem) 0; }
   #equipment { padding-bottom: 0; }
+  /* Equipment wie die Bildstrecken: ausgewogene Reihen; keine doppelte Linie unter der Kapitel-Leiste; kleinere Lücke vor dem Kontakt */
+  @media (min-width: 1000px) {
+    .cams { grid-template-columns: repeat(6, 1fr); }
+    .cams > .cam { grid-column: span var(--span, 2); }
+    .cams > .cam .cam-text { max-width: 60ch; }
+  }
+  #equipment > .wrap { border-top: 0; }
+  #kontakt { margin-top: clamp(2.5rem, 5vw, 4rem); }
 </style>
 </head>
 
@@ -1635,31 +1643,42 @@ function setupLoupe(grid) {
   grid.classList.add("has-loupe");
   loupe = document.createElement("div"); loupe.className = "loupe"; loupe.setAttribute("aria-hidden", "true"); grid.appendChild(loupe);
   const Z = 2.6, R = 95;
-  let cur = null, ev = null, geplant = false;
-  // höchstens einmal pro Bildschirmbild rechnen; verschoben wird per translate (kein Neuberechnen der Seite)
-  grid.addEventListener("pointermove", (e) => { ev = e; if (!geplant) { geplant = true; requestAnimationFrame(lupeZeichnen); } });
-  function lupeZeichnen() {
-    geplant = false; const e = ev; if (!e) return;
-    const fr = e.target.closest && e.target.closest(".frame35");
-    if (!fr || e.pointerType !== "mouse") { hideLoupe(); cur = null; return; }
-    const img = fr.querySelector("img"), p = state.shown[+fr.dataset.i];
-    if (!img.naturalWidth) return;
-    if (cur !== fr) {   // neues Bild unter der Lupe: erst das kleine, dann das scharfe nachladen
-      cur = fr; loupe.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
-      const hi = new Image(); hi.onload = () => { if (cur === fr) loupe.style.backgroundImage = `url("${hi.src}")`; }; hi.src = sized(p.src, 1080);
-    }
-    // Bildfläche innerhalb des 3:2-Rahmens (object-fit: contain)
-    const fb = fr.getBoundingClientRect(), gb = grid.getBoundingClientRect();
-    const r = img.naturalWidth / img.naturalHeight, boxR = fb.width / fb.height;
-    const cw = r > boxR ? fb.width : fb.height * r, ch = r > boxR ? fb.width / r : fb.height;
-    const cx = fb.left + (fb.width - cw) / 2, cy = fb.top + (fb.height - ch) / 2;
-    const x = e.clientX - cx, y = e.clientY - cy;
+  let cur = null, gb = null;
+  // scharfe Fassungen vorab laden UND entpacken, sobald die Maus den Leuchttisch betritt – beim Wechsel ist alles fertig
+  const scharf = new Map();
+  const vorladen = () => grid.querySelectorAll(".frame35").forEach((fr) => {
+    const p = state.shown[+fr.dataset.i]; if (!p || scharf.has(p.src)) return;
+    const im = new Image(); im.decoding = "async"; im.src = sized(p.src, 1080);
+    scharf.set(p.src, (im.decode ? im.decode() : Promise.resolve()).then(() => im.src).catch(() => null));
+  });
+  const messen = () => { gb = grid.getBoundingClientRect(); };
+  grid.addEventListener("pointerenter", () => { messen(); vorladen(); });
+  addEventListener("scroll", () => { gb = null; }, { passive: true });
+  addEventListener("resize", () => { gb = null; });
+  // sofort mitgehen (kein Warten auf den nächsten Bildschirmtakt); über dem Film zwischen den Bildern bleibt sie sichtbar
+  grid.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const streifen = e.target.closest && e.target.closest(".strip35");
+    if (!streifen) { hideLoupe(); cur = null; return; }
+    if (!gb) messen();
     loupe.style.translate = (e.clientX - gb.left) + "px " + (e.clientY - gb.top) + "px";
+    loupe.classList.add("on");
+    const fr = e.target.closest(".frame35"), img = fr && fr.querySelector("img");
+    if (!fr || !img || !img.naturalWidth) { if (cur) { cur = null; loupe.style.backgroundImage = "none"; } return; }
+    const p = state.shown[+fr.dataset.i];
+    if (cur !== fr) {   // neues Bild: sofort das kleine (schon geladen), das scharfe kommt, sobald es fertig entpackt ist
+      cur = fr; loupe.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+      const fertig = p && scharf.get(p.src);
+      if (fertig) fertig.then((u) => { if (u && cur === fr) loupe.style.backgroundImage = `url("${u}")`; });
+    }
+    const fb = fr.getBoundingClientRect();
+    const r = img.naturalWidth / img.naturalHeight, boxR = fb.width / fb.height;   // Bildfläche im 3:2-Rahmen (contain)
+    const cw = r > boxR ? fb.width : fb.height * r, ch = r > boxR ? fb.width / r : fb.height;
+    const x = e.clientX - (fb.left + (fb.width - cw) / 2), y = e.clientY - (fb.top + (fb.height - ch) / 2);
     loupe.style.backgroundSize = (cw * Z) + "px " + (ch * Z) + "px";
     loupe.style.backgroundPosition = (R - x * Z) + "px " + (R - y * Z) + "px";
-    loupe.classList.add("on");
-  }
-  grid.addEventListener("pointerleave", () => { ev = null; hideLoupe(); cur = null; });
+  });
+  grid.addEventListener("pointerleave", () => { hideLoupe(); cur = null; });
 }
 
 /* ---------- Lightbox ---------- */
@@ -2809,6 +2828,13 @@ async function loadCameras() {
   } catch (e) {}
   renderCameras();
 }
+/* Ausgewogene Reihen in einem 6er-Raster: nie ein Element allein in der letzten Reihe (4 → 2+2, 7 → 3+2+2 …) */
+function verteile(liste) {
+  const el = [...liste.children], n = el.length; if (!n) return;
+  const reihen = Math.ceil(n / 3), basis = Math.floor(n / reihen), mehr = n % reihen; let k = 0;
+  for (let z = 0; z < reihen; z++) { const m = basis + (z < mehr ? 1 : 0); for (let j = 0; j < m; j++) el[k++].style.setProperty("--span", 6 / m); }
+}
+verteile($("cams"));
 function renderCameras() {
   if (!cameras.length) return;   // sonst bleibt die einfache Namensliste stehen
   const ul = $("cams"); ul.innerHTML = "";
@@ -2827,6 +2853,7 @@ function renderCameras() {
     if (text) { const t = document.createElement("p"); t.className = "cam-text"; t.textContent = text; li.appendChild(t); }
     ul.appendChild(li);
   });
+  verteile(ul);
 }
 /* Von einem Bild zur Kamera springen und mit „Zurück zum Bild“ genau dorthin zurückkehren */
 let returnTo = null;
