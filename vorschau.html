@@ -1146,7 +1146,9 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .sheet.uebersicht, .sheet.auswahl { display: block; }
   .sheet.uebersicht .filters, .sheet.auswahl .filters { position: static; display: block; }
   .sheet.uebersicht .filters-sub { margin: 0 0 1rem; font-size: .8rem; }
-  .skacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2.4rem 1.8rem; margin: 0 0 3rem; }
+  .skacheln { display: grid; grid-template-columns: 1fr; gap: 2.4rem 1.8rem; margin: 0 0 3rem; }
+  @media (min-width: 700px) { .skacheln { grid-template-columns: repeat(min(var(--n, 2), 2), 1fr); } }
+  @media (min-width: 1000px) { .skacheln { grid-template-columns: repeat(var(--n, 3), 1fr); gap: 2.6rem 2.2rem; } }
   .skachel { display: block; color: inherit; text-decoration: none; }
   .skachel .bild { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--rule); }
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
@@ -1449,7 +1451,7 @@ async function loadPhotos() {
   if (!res.ok) throw new Error("Supabase antwortete mit Status " + res.status);
   const rows = await res.json();
   return rows.filter((r) => r.storage_path).map((r) => ({
-    strecke: r.strecke_id, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
+    strecke: r.strecke_id, fx: r.fx, fy: r.fy, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
     title: r.title || "Ohne Titel", film: r.film, camera: r.camera, format: r.format, categories: (r.cat || "").split(",").map((c) => c.trim()).filter(Boolean), year: r.year, location: r.location, focal: r.focal, shutter: r.shutter, aperture: r.aperture,
     src: `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${r.storage_path.split("/").map(encodeURIComponent).join("/")}`,
     details: (r.details || []).map((n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`)
@@ -1996,12 +1998,14 @@ function renderKind(kind, pre) {
       gruppen.forEach(([titel, liste]) => {
         if (!liste.length) return;
         const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf);
-        const raster = document.createElement("div"); raster.className = "skacheln";
+        const raster = document.createElement("div"); raster.className = "skacheln"; raster.style.setProperty("--n", Math.min(3, liste.length));
         liste.forEach((p) => {
           const i = items.indexOf(p), f = state.all.find((x) => x.strecke === p.id);
           const a = document.createElement("a"); a.className = "skachel"; a.href = "/" + kurzname(p.title);
           const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
-          a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
+          // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
+          const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
+          a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
           a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
           verlinke(a, i); raster.appendChild(a);
         });
@@ -2186,9 +2190,11 @@ function route() {
   const warDunkel = seiteDunkel(), farbe = getComputedStyle(document.body).backgroundColor;
   const zielStart = !VIEWS.includes(tuerHash()) && !ALIAS[tuerHash()];
   const wirdDunkel = zielStart ? (document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark") : document.documentElement.dataset.theme === "dark";
-  if (routedOnce && !reduceMotion() && warDunkel !== wirdDunkel) {
-    // erst den Schleier zeigen, dann (verdeckt) wechseln – die Arbeit beim Aufbauen (z. B. Kino) passiert unsichtbar
-    schleier(warDunkel ? "#0b0b0b" : farbe);
+  if (routedOnce && !reduceMotion()) {
+    // überall derselbe weiche Übergang: erst ein Schleier in der alten Farbe, dahinter (verdeckt) wechseln, dann verblassen.
+    // Zwischen zwei Unterseiten bleibt die Kopfzeile dabei stehen – nur der Inhalt darunter blendet ein.
+    const kopf = document.querySelector(".site-head"), unten = kopf ? Math.max(0, Math.round(kopf.getBoundingClientRect().bottom)) : 0;
+    schleier(warDunkel ? "#0b0b0b" : farbe, warDunkel !== wirdDunkel ? 0 : unten);
     let fertig = false; const los = () => { if (fertig) return; fertig = true; applyRoute(); };
     requestAnimationFrame(() => requestAnimationFrame(los)); setTimeout(los, 80);
   } else applyRoute();
@@ -2200,10 +2206,10 @@ function seiteDunkel() {
   return document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark";
 }
 /* Farbschleier: eine einfarbige Fläche über allem, die in gut einer halben Sekunde verblasst (nur Deckkraft – leicht) */
-function schleier(farbe) {
+function schleier(farbe, oben = 0) {
   const s = document.createElement("div");
   s.setAttribute("aria-hidden", "true");
-  s.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + farbe;
+  s.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + oben + "px;z-index:2147483000;pointer-events:none;background:" + farbe;
   document.body.appendChild(s);
   // kurz stehen lassen (dahinter wird gewechselt), dann weich verblassen
   const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 180, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
