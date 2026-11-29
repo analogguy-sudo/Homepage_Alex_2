@@ -1180,6 +1180,19 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   #kontakt h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 1.4rem; }
   #kontakt .mail { font-size: clamp(1.3rem, 2.6vw, 1.8rem); }
   #kontakt .other { margin-top: 1.6rem; line-height: 1.9; }
+  /* Über mich: Kapitel füllt den Bildschirm (Equipment schaut nicht halb herein), unten ein deutlicher Hinweis „Weiter“ */
+  @media (min-width: 821px) {
+    #ueber-mich .about { min-height: calc(100vh - var(--headb, 230px) - 8.5rem); min-height: calc(100svh - var(--headb, 230px) - 8.5rem); grid-template-rows: auto auto 1fr auto; }
+  }
+  .weiter-cue { grid-column: 1 / -1; justify-self: center; align-self: end; display: inline-flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: 2.5rem;
+    font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+  .weiter-cue i { width: 14px; height: 14px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); animation: weiterHin 2.2s ease-in-out infinite; }
+  @keyframes weiterHin { 0%, 100% { transform: translateY(0) rotate(45deg); opacity: .5; } 50% { transform: translateY(5px) rotate(45deg); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .weiter-cue i { animation: none; } }
+  /* Kapitel-Leiste deutlicher: größer, dunkler, kräftige Unterstreichung */
+  .uleiste-halter .sleiste { gap: 2.4rem; padding: 1.05rem 0 .95rem; }
+  .uleiste-halter .sleiste a { font-size: .95rem; letter-spacing: .16em; color: var(--ink); opacity: .55; border-bottom-width: 2px; }
+  .uleiste-halter .sleiste a:hover, .uleiste-halter .sleiste a[aria-current="page"] { opacity: 1; }
 </style>
 </head>
 
@@ -1271,6 +1284,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
         </div>
       </div>
       <div class="strip"><div class="frame"><img id="heroImg" alt="" width="1200" height="800"></div><div class="edge" hidden><span id="edgeLeft"></span><span id="edgeRight"></span></div></div>
+      <a class="weiter-cue" href="#equipment" data-z="equipment"><span>Weiter: Equipment &amp; Kontakt</span><i aria-hidden="true"></i></a>
       
     </div>
   </section>
@@ -1861,7 +1875,7 @@ loadPhotos().then((photos) => {
 const EN = {
   "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
-  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "03.2 · Kontakt": "03.2 · Contact",
+  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
   "Menschen & Porträts": "People & portraits", "Stadtbild": "Cityscape", "Landschaft & Natur": "Landscape & nature", "Andalusien": "Andalusia", "Burgruinen zwischen Pfalz und Elsass": "Castle ruins between the Palatinate and Alsace", "Öffnen": "Open",
   "Fotos werden geladen …": "Loading photos …",
@@ -2249,7 +2263,7 @@ function route() {
 }
 /* Ist gerade die dunkle Kino-Startseite zu sehen (unabhängig vom Hell-/Dunkelmodus der Unterseiten)? */
 /* „Über mich“: Kapitel-Leiste – gleitet weich zum Kapitel (kein Seitenwechsel), das sichtbare Kapitel ist unterstrichen */
-document.querySelectorAll(".uleiste a").forEach((a) => a.addEventListener("click", (e) => {
+document.querySelectorAll(".uleiste a, .weiter-cue").forEach((a) => a.addEventListener("click", (e) => {
   e.preventDefault();
   const z = document.getElementById(a.dataset.z), leiste = document.querySelector(".uleiste-halter");
   const ziel = a.dataset.z === "ueber-mich" ? 0 : z.getBoundingClientRect().top + scrollY - (leiste ? leiste.offsetHeight : 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 16) + 16;
