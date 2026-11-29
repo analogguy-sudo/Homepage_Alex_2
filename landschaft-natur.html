@@ -1140,6 +1140,62 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .ig-einladung { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .35rem 1rem; margin: 3.5rem auto 1rem; padding-top: 1.6rem; border-top: 1px solid var(--rule); max-width: 40rem; text-align: center; color: var(--ink-soft); font-style: italic; }
   .ig-einladung a { font-family: var(--edge); font-style: normal; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .95rem; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink-soft); padding-bottom: .15rem; }
   .ig-einladung a:hover { border-color: var(--ink); }
+  /* Bildstrecken: Übersicht als Kacheln über die ganze Breite, eine gewählte Strecke ebenfalls über die ganze Breite */
+  .sheet.uebersicht, .sheet.auswahl { display: block; }
+  .sheet.uebersicht .filters, .sheet.auswahl .filters { position: static; display: block; }
+  .sheet.uebersicht .filters-sub { margin: 0 0 1rem; font-size: .8rem; }
+  .skacheln { display: grid; grid-template-columns: 1fr; gap: 2.4rem 1.8rem; margin: 0 0 3rem; }
+  @media (min-width: 700px) { .skacheln { grid-template-columns: repeat(min(var(--n, 2), 2), 1fr); } }
+  @media (min-width: 1000px) { .skacheln { grid-template-columns: repeat(6, 1fr); gap: 2.6rem 2.2rem; } .skachel { grid-column: span var(--span, 2); } }
+  .skachel { display: block; color: inherit; text-decoration: none; }
+  .skachel .bild { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--rule); }
+  .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+  .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
+  .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
+  .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
+  .zurueck-strecken { display: inline-block; margin: 0 0 1.6rem; font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; }
+  .zurueck-strecken:hover { color: var(--ink); }
+  /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
+  @media (min-width: 821px) {
+    #ueber-mich .about { grid-template-columns: minmax(0, 60ch) 1fr; }
+    #ueber-mich .about > .strip { justify-self: end; width: min(300px, 24vw); }
+  }
+  /* mitlaufende Strecken-Leiste: schmal, ruhig, bleibt unter der Kopfzeile stehen */
+  .sleiste { position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; display: flex; gap: 1.6rem; overflow-x: auto; scrollbar-width: none;
+    margin: 0 0 2rem; padding: .85rem 0 .75rem; background: var(--paper); border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .sleiste::-webkit-scrollbar { display: none; }
+  .sleiste a { flex: none; font-family: var(--edge); font-weight: 600; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-decoration: none; padding-bottom: .2rem; border-bottom: 1.5px solid transparent; transition: color .2s, border-color .2s; }
+  .sleiste a:hover { color: var(--ink); }
+  .sleiste a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+  /* „Über mich“ in drei Kapiteln: mitlaufende Leiste, mehr Luft, kleine Kapitelnummern, Kontakt als ruhiger Abschluss */
+  .uleiste-halter { display: none; position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; background: var(--paper); }
+  body[data-view="ueber-mich"] .uleiste-halter { display: block; }
+  .uleiste-halter .sleiste { position: static; margin: 0; }
+  .kapnr { margin: 0 0 .35rem; font-family: var(--edge); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+  #equipment > .wrap { margin-top: clamp(4rem, 9vw, 8rem); padding-top: clamp(2rem, 4vw, 3rem); }
+  #kontakt { margin-top: clamp(4rem, 9vw, 8rem); padding: clamp(3rem, 7vw, 6rem) 0; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+  #kontakt > .wrap { border-top: 0; margin-top: 0; padding-top: 0; }
+  #kontakt h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 1.4rem; }
+  #kontakt .mail { font-size: clamp(1.3rem, 2.6vw, 1.8rem); }
+  #kontakt .other { margin-top: 1.6rem; line-height: 1.9; }
+  /* Über mich: Kapitel füllt den Bildschirm (Equipment schaut nicht halb herein), unten ein deutlicher Hinweis „Weiter“ */
+  @media (min-width: 821px) {
+    #ueber-mich .about { min-height: calc(100vh - var(--headb, 230px) - 8.5rem); min-height: calc(100svh - var(--headb, 230px) - 8.5rem); grid-template-rows: auto auto 1fr auto; }
+  }
+  .weiter-cue { grid-column: 1 / -1; justify-self: center; align-self: end; display: inline-flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: 2.5rem;
+    font-family: var(--edge); font-weight: 600; font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+  .weiter-cue i { width: 14px; height: 14px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); animation: weiterHin 2.2s ease-in-out infinite; }
+  @keyframes weiterHin { 0%, 100% { transform: translateY(0) rotate(45deg); opacity: .5; } 50% { transform: translateY(5px) rotate(45deg); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .weiter-cue i { animation: none; } }
+  /* Kapitel-Leiste deutlicher: größer, dunkler, kräftige Unterstreichung */
+  .uleiste-halter .sleiste { gap: 2.4rem; padding: 1.05rem 0 .95rem; }
+  .uleiste-halter .sleiste a { font-size: .95rem; letter-spacing: .16em; color: var(--ink); opacity: .55; border-bottom-width: 2px; }
+  .uleiste-halter .sleiste a:hover, .uleiste-halter .sleiste a[aria-current="page"] { opacity: 1; }
+  /* Über mich: Weiterblättern unter dem Kontakt-Block; ruhigere, gleichmäßige Abstände */
+  .ue-pager { display: none; }
+  body[data-view="ueber-mich"] .ue-pager { display: block; }
+  #kontakt { margin-top: clamp(3rem, 6vw, 5rem); padding: clamp(2.8rem, 6vw, 4.5rem) 0; }
+  #equipment { padding-bottom: 0; }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ImageGallery", "name": "Landschaft & Natur", "url": "https://analogewelt.com/landschaft-natur", "description": "Natur, wie sie mir begegnet: mitten in der Stadt, am Rand der Stadt und manchmal im Nebel darüber. Oft im Mittelformat mit Seagull 4A und Agfa Isolette.", "author": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "inLanguage": "de", "image": [{"@type": "ImageObject", "contentUrl": "https://owbbsnujnkhyyqvagtai.supabase.co/storage/v1/render/image/public/photos/Skatepark_Niddapark.jpg?width=1600&height=4800&resize=contain&quality=80", "name": "Skatepark Niddapark", "creator": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "creditText": "A.T. Fichter", "copyrightNotice": "© A.T. Fichter – Alle Rechte vorbehalten", "license": "https://analogewelt.com/bildrechte", "acquireLicensePage": "https://analogewelt.com/bildrechte", "caption": "Kodak T-Max 400, Seagull 4A", "contentLocation": {"@type": "Place", "name": "Frankfurt"}, "dateCreated": "2024"}, {"@type": "ImageObject", "contentUrl": "https://owbbsnujnkhyyqvagtai.supabase.co/storage/v1/render/image/public/photos/1794088121754_Unbenannt-3.jpg?width=1600&height=4800&resize=contain&quality=80", "name": "Nutrias im Niddapark", "creator": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "creditText": "A.T. Fichter", "copyrightNotice": "© A.T. Fichter – Alle Rechte vorbehalten", "license": "https://analogewelt.com/bildrechte", "acquireLicensePage": "https://analogewelt.com/bildrechte", "caption": "Portra 400, Nikon FE", "contentLocation": {"@type": "Place", "name": "Frankfurt"}}, {"@type": "ImageObject", "contentUrl": "https://owbbsnujnkhyyqvagtai.supabase.co/storage/v1/render/image/public/photos/1794088119457_LEO00147-2.jpg?width=1600&height=4800&resize=contain&quality=80", "name": "Über dem Nebel", "creator": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "creditText": "A.T. Fichter", "copyrightNotice": "© A.T. Fichter – Alle Rechte vorbehalten", "license": "https://analogewelt.com/bildrechte", "acquireLicensePage": "https://analogewelt.com/bildrechte", "caption": "Kodak T-Max 400 (expired), Agfa Isolette 2", "contentLocation": {"@type": "Place", "name": "Blumenstein, Pfalz"}}, {"@type": "ImageObject", "contentUrl": "https://owbbsnujnkhyyqvagtai.supabase.co/storage/v1/render/image/public/photos/1794088125774_000017580008.jpg?width=1600&height=4800&resize=contain&quality=80", "name": "Sancho", "creator": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "creditText": "A.T. Fichter", "copyrightNotice": "© A.T. Fichter – Alle Rechte vorbehalten", "license": "https://analogewelt.com/bildrechte", "acquireLicensePage": "https://analogewelt.com/bildrechte", "caption": "Kodak T-Max 100, Seagull 4A", "dateCreated": "2024"}, {"@type": "ImageObject", "contentUrl": "https://owbbsnujnkhyyqvagtai.supabase.co/storage/v1/render/image/public/photos/1795384497960_17956167548019106.jpg?width=1600&height=4800&resize=contain&quality=80", "name": "Frieden", "creator": {"@type": "Person", "name": "A.T. Fichter", "url": "https://analogewelt.com/"}, "creditText": "A.T. Fichter", "copyrightNotice": "© A.T. Fichter – Alle Rechte vorbehalten", "license": "https://analogewelt.com/bildrechte", "acquireLicensePage": "https://analogewelt.com/bildrechte", "caption": "120mm, Seagull", "contentLocation": {"@type": "Place", "name": "Mannheim"}, "dateCreated": "2024"}]}</script>
 </head>
@@ -1221,7 +1277,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   </div>
 </div></section>
 
-<section class="view" id="ueber-mich" aria-labelledby="about-titel">
+<div class="wrap uleiste-halter"><nav class="sleiste uleiste" aria-label="Über mich"><a href="#ueber-mich" data-z="ueber-mich" aria-current="page">Über mich</a><a href="#equipment" data-z="equipment">Equipment</a><a href="#kontakt" data-z="kontakt">Kontakt</a></nav></div>
+  <section class="view" id="ueber-mich" aria-labelledby="about-titel">
     <div class="wrap about">
       <div>
         <h1 class="vh" id="about-titel">Über mich</h1>
@@ -1231,11 +1288,13 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
         </div>
       </div>
       <div class="strip"><div class="frame"><img id="heroImg" alt="" width="1200" height="800"></div><div class="edge" hidden><span id="edgeLeft"></span><span id="edgeRight"></span></div></div>
+      <a class="weiter-cue" href="#equipment" data-z="equipment"><span>Weiter: Equipment &amp; Kontakt</span><i aria-hidden="true"></i></a>
       
     </div>
   </section>
 
   <section class="view" id="equipment" aria-labelledby="equip-titel"><div class="wrap">
+  <p class="kapnr">03.1</p>
   <h2 id="equip-titel">Equipment</h2>
   <div class="equip">
     <!-- Kameras kommen aus der Tabelle „cameras“ (im Admin pflegbar). Die Liste hier ist nur der Rückfall, falls das Laden scheitert. -->
@@ -1253,7 +1312,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
 
 <section class="contact view" id="kontakt" aria-labelledby="kontakt-titel">
     <div class="wrap">
-      <h2 id="kontakt-titel">Kontakt</h2>
+      <p class="kapnr">03.2 · Kontakt</p>
+      <h2 id="kontakt-titel">Schreib mir</h2>
       <a class="mail" id="mail"></a>
       <p class="other">
         <span id="insta">Instagram: <a rel="noopener"></a></span>
@@ -1262,6 +1322,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
       </p>
     </div>
   </section>
+  <div class="wrap ue-pager" id="uePager"></div>
 
 </main>
 <button type="button" class="back-to-photo" id="backToPhoto" hidden>← <span>Zurück zum Bild</span></button>
@@ -1435,7 +1496,7 @@ async function loadPhotos() {
   if (!res.ok) throw new Error("Supabase antwortete mit Status " + res.status);
   const rows = await res.json();
   return rows.filter((r) => r.storage_path).map((r) => ({
-    strecke: r.strecke_id, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
+    strecke: r.strecke_id, fx: r.fx, fy: r.fy, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
     title: r.title || "Ohne Titel", film: r.film, camera: r.camera, format: r.format, categories: (r.cat || "").split(",").map((c) => c.trim()).filter(Boolean), year: r.year, location: r.location, focal: r.focal, shutter: r.shutter, aperture: r.aperture,
     src: `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${r.storage_path.split("/").map(encodeURIComponent).join("/")}`,
     details: (r.details || []).map((n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`)
@@ -1468,6 +1529,8 @@ function renderHero(p) {
 let heroN = 0;
 function heroEntwickeln() {
   const im = $("heroImg"), n = ++heroN;
+  // beim Wechsel innerhalb der Seite blendet schon der Übergang weich ein – kein zweiter, eigener Effekt
+  if (typeof routedOnce !== "undefined" && routedOnce) { im.classList.remove("wait", "develop"); return; }
   im.classList.remove("develop"); im.classList.add("wait");
   const go = () => { if (n !== heroN) return; im.classList.remove("wait"); void im.offsetWidth; im.classList.add("develop"); };
   const geladen = (im.complete && im.naturalWidth) ? Promise.resolve()
@@ -1815,9 +1878,9 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
-  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact",
+  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
   "Menschen & Porträts": "People & portraits", "Stadtbild": "Cityscape", "Landschaft & Natur": "Landscape & nature", "Andalusien": "Andalusia", "Burgruinen zwischen Pfalz und Elsass": "Castle ruins between the Palatinate and Alsace", "Öffnen": "Open",
   "Fotos werden geladen …": "Loading photos …",
@@ -1870,7 +1933,8 @@ function renderPagers() {
   document.querySelectorAll(".pager").forEach((n) => n.remove());
   PAGES.slice(1).forEach((id) => {
     // „Über mich“ endet mit dem Kontakt, dort steht das Weiterblättern
-    const wrap = document.querySelector("#" + (id === "ueber-mich" ? "kontakt" : id) + " .wrap"); if (!wrap) return;
+    // bei „Über mich“ steht das Weiterblättern unter dem Kontakt-Block (nicht darin)
+    const wrap = id === "ueber-mich" ? $("uePager") : document.querySelector("#" + id + " .wrap"); if (!wrap) return;
     let nav = wrap.querySelector(":scope > .pager");
     if (!nav) { nav = document.createElement("nav"); nav.className = "pager"; wrap.appendChild(nav); }
     nav.setAttribute("aria-label", lang === "en" ? "Turn the page" : "Weiterblättern");
@@ -1964,7 +2028,59 @@ function renderKind(kind, pre) {
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
   hint.style.visibility = items.length && sel !== null ? "hidden" : "";
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
-  items.forEach((p, i) => {
+  if (strecke) {
+    // Bildstrecken: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto, in Themen und Reisen verteilt);
+    // mit Auswahl nur die Strecke, darüber „← Alle Bildstrecken“
+    const sheet = list.closest(".sheet");
+    if (sheet) { sheet.classList.toggle("uebersicht", sel === null); sheet.classList.toggle("auswahl", sel !== null); }
+    const verlinke = (el, i) => el.addEventListener("click", (e) => {
+      if (el.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;   // neuer Tab: Link normal öffnen
+      e.preventDefault(); switchItem(kind, pre, items, i);
+      if (i !== null) window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    // dezente Leiste, die beim Scrollen oben mitläuft: „← Alle“ und alle Strecken, die aktuelle unterstrichen
+    if (sheet) {
+      let leiste = sheet.querySelector(":scope > .sleiste");
+      if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr("Bildstrecken")); sheet.prepend(leiste); }
+      leiste.innerHTML = "";
+      if (items.length) {
+        const alle = document.createElement("a"); alle.href = "/bildstrecken"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
+        verlinke(alle, null); leiste.appendChild(alle);
+        items.forEach((p, i) => {
+          const a = document.createElement("a"); a.href = "/" + kurzname(p.title); a.textContent = tr(p.title);
+          if (i === sel) a.setAttribute("aria-current", "page");
+          verlinke(a, i); leiste.appendChild(a);
+        });
+        const akt = leiste.querySelector('[aria-current="page"]'); if (akt && sel !== null) requestAnimationFrame(() => { try { akt.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); } catch (e) {} });
+      }
+    }
+    if (sel !== null && items[sel]) {
+      // Strecke gewählt: die Leiste oben führt zurück zur Übersicht
+    } else if (items.length) {
+      const gruppen = [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]];
+      gruppen.forEach(([titel, liste]) => {
+        if (!liste.length) return;
+        const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf);
+        const raster = document.createElement("div"); raster.className = "skacheln"; raster.style.setProperty("--n", Math.min(3, liste.length));
+        // ausgewogene Reihen: nie eine Kachel allein – z. B. 4 → 2+2, 5 → 3+2, 7 → 3+2+2 (jede Reihe füllt die Breite)
+        const reihen = Math.ceil(liste.length / 3), basis = Math.floor(liste.length / reihen), mehr = liste.length % reihen, breite = [];
+        for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
+        liste.forEach((p) => {
+          const i = items.indexOf(p), f = state.all.find((x) => x.strecke === p.id);
+          const a = document.createElement("a"); a.className = "skachel"; a.href = "/" + kurzname(p.title);
+          const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
+          // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
+          const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
+          a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
+          a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
+          a.style.setProperty("--span", breite[liste.indexOf(p)] || 2);
+          verlinke(a, i); raster.appendChild(a);
+        });
+        list.appendChild(raster);
+      });
+    }
+  }
+  if (!strecke) items.forEach((p, i) => {
     if (strecke && p.bereich !== "allgemein" && (i === 0 || items[i - 1].bereich === "allgemein")) {
       const sub = document.createElement("p"); sub.className = "filters-sub"; sub.textContent = tr("Reisen & Touren"); list.appendChild(sub);
     }
@@ -2079,6 +2195,7 @@ const kurzname = (t) => String(t || "").toLowerCase().replace(/ä/g, "ae").repla
   .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const MIT_TUER = { bildstrecken: "Bildstrecken – Analoge Welt", leuchttisch: "Leuchttisch – Analoge Welt", "ueber-mich": "Über mich – Analoge Welt" };
 const TUER_START = window.TUER || null, TUER_START_PFAD = location.pathname;
+const TESTSEITE = /vorschau\.html$/.test(location.pathname);   // auf der Testseite bleibt die Adresse vorschau.html (sonst landet man beim Neuladen auf der echten Seite)
 let TUER = TUER_START;
 const tuerHash = () => location.hash.slice(1) || (TUER ? TUER.v : "");
 function tuerAusPfad() {   // welche Tür passt zur Adresse (ohne #)?
@@ -2107,20 +2224,21 @@ function tuerAuswahl() {   // Bildstrecke der Tür auswählen, sobald die Streck
 function tuerPruefen() {   // nach Klick (#…) oder Zurück-Geste: was gilt jetzt?
   if (location.hash) {
     TUER = null;
-    if (location.pathname !== "/") { try { history.replaceState(null, "", "/" + location.search + location.hash); } catch (e) {} }
+    if (location.pathname !== "/" && !TESTSEITE) { try { history.replaceState(null, "", "/" + location.search + location.hash); } catch (e) {} }
   } else { TUER = tuerAusPfad(); tuerAuswahl(); }
 }
 /* nach jedem Seitenwechsel: schöne Adresse in die Adresszeile (ohne neuen Verlaufseintrag) und passender Titel */
 function pfadSync() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
   let ziel = null, neu = null;
-  if (v === "bildstrecken" && TUER && TUER.id && projSel.bildstrecke === null) { document.title = tuerTitel(); return; }   // Strecken noch nicht geladen: Tür behalten
+  if (v === "bildstrecken" && TUER && TUER.id && projSel.bildstrecke === null && !projLoaded) { document.title = tuerTitel(); return; }   // Strecken noch nicht geladen: Tür behalten
   if (MIT_TUER[v] && !ALIAS[h]) {
     neu = { v };
     const it = v === "bildstrecken" && projSel.bildstrecke !== null ? streckenItems()[projSel.bildstrecke] : null;
     if (it && kurzname(it.title)) neu = { v, id: it.id };
     ziel = "/" + (neu.id ? kurzname(it.title) : v);
   } else if (!h) ziel = "/";
+  if (ziel && TESTSEITE) ziel = null;   // Testseite: Adresse nicht umschreiben
   if (ziel) {
     if (ziel !== location.pathname || location.hash) { try { history.replaceState(null, "", ziel + location.search); } catch (e) {} }
     TUER = neu;
@@ -2133,63 +2251,56 @@ if (location.hash === "#kontaktbogen") { try { history.replaceState(null, "", "#
 let routedOnce = false;
 function route() {
   if (location.hash === "#kontaktbogen") { location.replace("#leuchttisch"); return; }   // alter Link
-  const toTop = !tuerHash() || location.hash === "#top";
-  if (routedOnce && !reduceMotion()) leichtWechsel(toTop);   // überall leicht, ohne Abfotografieren der Seite (die Überblendung des Browsers flackerte bei Bildern)
-  else if (routedOnce && !reduceMotion() && document.startViewTransition) {
-    // Überblendung des Browsers: alte und neue Seite liegen kurz übereinander – das wirkt am weichsten
-    wechselLaeuft = true;
-    let erledigt = false;
-    const wechsle = () => { if (erledigt) return; erledigt = true; applyRoute(); };
-    const vt = startVT(wechsle);
-    const fertig = () => { wechselLaeuft = false; if (toTop) window.scrollTo({ top: 0, behavior: "instant" }); };   // Safari: sicher ganz oben
-    vt.finished.finally(fertig);
-    setTimeout(() => { if (!erledigt) { wechsle(); fertig(); } }, 500);   // Sicherung: zeichnet der Browser gerade nicht, trotzdem wechseln
-  } else if (routedOnce && !reduceMotion()) sanftWechsel(toTop);
-  else applyRoute();
+  // Seitenwechsel wie auf apple.com: sofort und ohne Effekt – keine Wartezeit, kein Ruckeln.
+  // Nur wenn sich die Helligkeit stark ändert (dunkle Kino-Startseite ↔ helle Unterseite), legt sich kurz ein
+  // Schleier in der alten Farbe über alles und verblasst weich – so springt der Bildschirm nicht von Schwarz auf Hell.
+  const warDunkel = seiteDunkel(), farbe = getComputedStyle(document.body).backgroundColor;
+  const zielStart = !VIEWS.includes(tuerHash()) && !ALIAS[tuerHash()];
+  const wirdDunkel = zielStart ? (document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark") : document.documentElement.dataset.theme === "dark";
+  if (routedOnce && !reduceMotion()) {
+    // überall derselbe weiche Übergang: erst ein Schleier in der alten Farbe, dahinter (verdeckt) wechseln, dann verblassen.
+    // Zwischen zwei Unterseiten bleibt die Kopfzeile dabei stehen – nur der Inhalt darunter blendet ein.
+    const kopf = document.querySelector(".site-head"), unten = kopf ? Math.max(0, Math.round(kopf.getBoundingClientRect().bottom)) : 0;
+    schleier(warDunkel ? "#0b0b0b" : farbe, warDunkel !== wirdDunkel ? 0 : unten);
+    let fertig = false; const los = () => { if (fertig) return; fertig = true; applyRoute(); };
+    requestAnimationFrame(() => requestAnimationFrame(los)); setTimeout(los, 80);
+  } else applyRoute();
   routedOnce = true;
 }
-/* Seitenwechsel sanft: alte Seite kurz ausblenden, im Unsichtbaren wechseln und nach oben, dann die neue weich einblenden.
-   So sieht man weder den Sprung nach oben noch den Austausch – nur ein ruhiges Überblenden. Nur Deckkraft, keine Bewegung
-   (das bleibt auch am Handy flüssig). Mehrere schnelle Klicks hintereinander: es zählt der letzte. */
-let wechselNr = 0, wechselLaeuft = false;
-/* Handy: neue Seite sofort einsetzen, kurz auf die Bilder warten, die man gleich sieht (höchstens ¼ s),
-   dann den Inhalt sanft ein Stück von unten hereingleiten lassen – wie bei Apple. Kein Abfotografieren der Seite,
-   keine Überblendung von Bildern, nur ein leichtes Bewegen eines fertigen Inhalts. */
-async function leichtWechsel(toTop) {
-  const nr = ++wechselNr, el = document.querySelector("main"), fuss = document.querySelector("footer");
-  const teile = [el, fuss].filter(Boolean);
-  wechselLaeuft = true;
-  // erst die alte Seite ruhig ausblenden (kein harter Schnitt), dann im Unsichtbaren wechseln
-  const aus = teile.map((e) => { const o = getComputedStyle(e).opacity; e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: o }, { opacity: 0 }], { duration: 240, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }); });
-  await Promise.race([Promise.all(aus.map((x) => x.finished.catch(() => {}))), new Promise((res) => setTimeout(res, 320))]);
-  if (nr !== wechselNr) return;
-  teile.forEach((e) => { e.style.opacity = "0"; e.getAnimations().forEach((x) => x.cancel()); });
-  applyRoute();
-  if (toTop) window.scrollTo({ top: 0, behavior: "instant" });
-  const sichtbar = el ? [...el.querySelectorAll("img")].filter((im) => { const b = im.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }).slice(0, 8) : [];
-  await Promise.race([Promise.all(sichtbar.map((im) => (im.decode ? im.decode().catch(() => {}) : null))), new Promise((res) => setTimeout(res, 150))]);
-  if (nr !== wechselNr) return;
-  const unterseite = !!document.body.dataset.view;   // nur Unterseiten bewegen; die Startseite (Kino) nur einblenden
-  [el, fuss].forEach((e) => {
-    if (!e) return;
-    e.style.opacity = "";
-    e.animate(unterseite && e === el ? [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 850, easing: "cubic-bezier(.16,1,.3,1)" });
-  });
-  setTimeout(() => { if (nr === wechselNr) { wechselLaeuft = false; [el, fuss].forEach((e) => e && e.getAnimations().forEach((x) => { try { x.finish(); } catch (err) {} })); } }, 1500);
+/* Ist gerade die dunkle Kino-Startseite zu sehen (unabhängig vom Hell-/Dunkelmodus der Unterseiten)? */
+/* „Über mich“: Kapitel-Leiste – gleitet weich zum Kapitel (kein Seitenwechsel), das sichtbare Kapitel ist unterstrichen */
+document.querySelectorAll(".uleiste a, .weiter-cue").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();
+  const z = document.getElementById(a.dataset.z), leiste = document.querySelector(".uleiste-halter");
+  const ziel = a.dataset.z === "ueber-mich" ? 0 : z.getBoundingClientRect().top + scrollY - (leiste ? leiste.offsetHeight : 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 16) + 16;
+  gleiten(ziel);
+}));
+if (window.IntersectionObserver) {
+  const sicht = new Map();
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => sicht.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+    const ids = ["ueber-mich", "equipment", "kontakt"];
+    let akt = ids.filter((id) => (sicht.get(id) || 0) > 0).pop() || "ueber-mich";
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 40) akt = "kontakt";
+    document.querySelectorAll(".uleiste a").forEach((a) => { if (a.dataset.z === akt) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }, { rootMargin: "-35% 0px -55% 0px", threshold: [0, .01] });
+  ["ueber-mich", "equipment", "kontakt"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
 }
-async function sanftWechsel(toTop) {
-  const nr = ++wechselNr, els = [document.querySelector("main"), document.querySelector("footer")].filter(Boolean);
-  const aus = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); });
-  const frist = (ms) => new Promise((res) => setTimeout(res, ms));   // Sicherung: läuft keine Animation (Tab im Hintergrund), trotzdem wechseln
-  await Promise.race([Promise.all(aus.map((x) => x.finished.catch(() => {}))), frist(320)]);
-  if (nr !== wechselNr) return;   // inzwischen weitergeklickt
-  applyRoute();
-  if (toTop) window.scrollTo({ top: 0, behavior: "instant" });
-  await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), frist(60)]);   // neue Seite erst fertig aufbauen lassen
-  if (nr !== wechselNr) return;
-  const ein = els.map((e) => { e.getAnimations().forEach((x) => x.cancel()); return e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" }); });
-  setTimeout(() => ein.forEach((x) => { try { if (x.playState !== "finished") x.finish(); } catch (err) {} }), 900);   // nie unsichtbar stehen bleiben
+function seiteDunkel() {
+  if (document.body.dataset.view) return document.documentElement.dataset.theme === "dark";
+  return document.documentElement.classList.contains("kino") || document.documentElement.dataset.theme === "dark";
+}
+/* Farbschleier: eine einfarbige Fläche über allem, die in gut einer halben Sekunde verblasst (nur Deckkraft – leicht) */
+function schleier(farbe, oben = 0) {
+  const s = document.createElement("div");
+  s.setAttribute("aria-hidden", "true");
+  s.style.cssText = "position:fixed;left:0;right:0;bottom:0;top:" + oben + "px;z-index:2147483000;pointer-events:none;background:" + farbe;
+  document.body.appendChild(s);
+  // kurz stehen lassen (dahinter wird gewechselt), dann weich verblassen
+  const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 180, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+  const weg = () => s.remove();
+  a.finished.then(weg, weg);
+  setTimeout(weg, 1500);   // Sicherung, falls die Animation nicht läuft
 }
 function applyRoute() {
   const h = tuerHash(), v = VIEWS.includes(h) ? h : (ALIAS[h] || "");
@@ -2198,7 +2309,8 @@ function applyRoute() {
     if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (v === "leuchttisch") replayTable();   // sofort auflegen – die Seite ist dabei noch unsichtbar, also kein Flackern   // auflegen beginnt sofort, während die Seite einblendet
-  if (v === "bildstrecken") warmStrecken();   // aufgelegt wird nach dem Seitenwechsel (siehe route)
+  if (v === "bildstrecken") warmStrecken();
+   // aufgelegt wird nach dem Seitenwechsel (siehe route)
   if (v === "ueber-mich") heroEntwickeln();
   let t = null;
   // Titelblatt (#top, z. B. Logo): ganz nach oben, sonst verdeckt die Kopfzeile den oberen Bildrand
@@ -2238,7 +2350,7 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest('a[href="#top"]');
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
-  if (location.hash || TUER) { TUER = null; try { history.pushState(null, "", "/" + location.search); } catch (err) {} route(); }
+  if (location.hash || TUER) { TUER = null; try { history.pushState(null, "", (TESTSEITE ? location.pathname : "/") + location.search); } catch (err) {} route(); }
   else gleiten(0);
 });
 
@@ -2459,9 +2571,9 @@ function kinoLauf(buehne, pics, zeileVon, gross, still, alle) {
     else { await blende.schliessen(620); cur.classList.remove("on"); nxt.classList.add("on"); z.textContent = zeileVon(pics[nxt._k]); await new Promise((r) => setTimeout(r, 140)); await blende.oeffnen(1050); }
     cur.remove(); cur = nxt; i = nxt._k; z.textContent = zeileVon(pics[i]);
     vorbereiten();
-    setTimeout(weiter, 5600);
+    setTimeout(weiter, 3400);   // Standzeit eines Fotos (vorher 5,6 s) – mehr Bilder, gleiche Blende
   };
-  setTimeout(weiter, 6200);
+  setTimeout(weiter, 4200);
   kinoMehr(alle || pics);
 }
 /* Vorschaubild ohne weißen Rand: Bild so weit vergrößern, dass der Rand aus dem Rahmen fällt */
