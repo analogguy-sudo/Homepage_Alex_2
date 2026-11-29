@@ -1190,6 +1190,14 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   }
   #equipment > .wrap { border-top: 0; }
   #kontakt { margin-top: clamp(2.5rem, 5vw, 4rem); }
+  /* der Kontakt-Block lässt sich bis unter die Leiste scrollen (dann steht dort nur der Kontakt, keine Kameras mehr) */
+  #kontakt { min-height: calc(100vh - 300px); min-height: calc(100svh - 300px); box-sizing: border-box; }
+  /* Equipment füllt (am großen Bildschirm) ebenfalls den Bildschirm unter der Leiste – das nächste Kapitel schaut nicht herein */
+  @media (min-width: 821px) {
+    #equipment > .wrap { display: flex; flex-direction: column; min-height: calc(100vh - 90px); min-height: calc(100svh - 90px); box-sizing: border-box; padding-bottom: 1.5rem; }
+    #equipment .weiter-cue { margin-top: auto; padding-top: 2rem; align-self: center; }
+  }
+  @media (max-width: 820px) { #equipment .weiter-cue { display: none; } }
 </style>
 </head>
 
@@ -1301,6 +1309,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
       <li class="cam"><span class="cam-name">Agfa Isolette 2</span></li>
     </ul>
   </div>
+  <a class="weiter-cue" href="#kontakt" data-z="kontakt"><span>Weiter: Kontakt</span><i aria-hidden="true"></i></a>
 </div></section>
 
 <section class="contact view" id="kontakt" aria-labelledby="kontakt-titel">
@@ -1884,7 +1893,7 @@ loadPhotos().then((photos) => {
 const EN = {
   "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
-  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "03.2 · Kontakt": "03.2 · Contact",
+  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
   "Menschen & Porträts": "People & portraits", "Stadtbild": "Cityscape", "Landschaft & Natur": "Landscape & nature", "Andalusien": "Andalusia", "Burgruinen zwischen Pfalz und Elsass": "Castle ruins between the Palatinate and Alsace", "Öffnen": "Open",
   "Fotos werden geladen …": "Loading photos …",
@@ -2268,16 +2277,20 @@ document.querySelectorAll(".uleiste a, .weiter-cue").forEach((a) => a.addEventLi
   const ziel = a.dataset.z === "ueber-mich" ? 0 : z.getBoundingClientRect().top + scrollY - (leiste ? leiste.offsetHeight : 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 16) + 16;
   gleiten(ziel);
 }));
-if (window.IntersectionObserver) {
-  const sicht = new Map();
-  const io = new IntersectionObserver((es) => {
-    es.forEach((e) => sicht.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
-    const ids = ["ueber-mich", "equipment", "kontakt"];
-    let akt = ids.filter((id) => (sicht.get(id) || 0) > 0).pop() || "ueber-mich";
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 40) akt = "kontakt";
+/* markiert wird das Kapitel, das gerade direkt unter der Leiste beginnt bzw. dort steht */
+{
+  let geplant = false;
+  const markiere = () => {
+    geplant = false;
+    if (document.body.dataset.view !== "ueber-mich") return;
+    const halter = document.querySelector(".uleiste-halter"); if (!halter) return;
+    const linie = halter.getBoundingClientRect().bottom + 160;   // ein Kapitel gilt, sobald es oben unter der Leiste angekommen ist
+    let akt = "ueber-mich";
+    ["equipment", "kontakt"].forEach((id) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= linie) akt = id; });
     document.querySelectorAll(".uleiste a").forEach((a) => { if (a.dataset.z === akt) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  }, { rootMargin: "-35% 0px -55% 0px", threshold: [0, .01] });
-  ["ueber-mich", "equipment", "kontakt"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  };
+  addEventListener("scroll", () => { if (!geplant) { geplant = true; requestAnimationFrame(markiere); } }, { passive: true });
+  addEventListener("hashchange", () => setTimeout(markiere, 50));
 }
 function seiteDunkel() {
   if (document.body.dataset.view) return document.documentElement.dataset.theme === "dark";
