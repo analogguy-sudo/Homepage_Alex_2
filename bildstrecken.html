@@ -1910,9 +1910,9 @@ let lang = "de";
 try { const sv = localStorage.getItem("lang"); lang = sv || ((navigator.language || "de").slice(0, 2) === "en" ? "en" : "de"); } catch (e) {}
 const orig = new WeakMap();
 const tr = (k) => (lang === "en" && EN[k]) || k;
-function setLang(l) {
+function setLang(l, merken) {
   lang = l; document.documentElement.lang = l;
-  try { localStorage.setItem("lang", l); } catch (e) {}
+  if (merken) { try { localStorage.setItem("lang", l); } catch (e) {} }   // nur bei eigener Wahl speichern, nicht schon beim Laden
   document.querySelectorAll("[data-en]").forEach((el) => {   // Elemente mit eigener englischer Fassung (z. B. mit <br>)
     if (el.dataset.de === undefined) el.dataset.de = el.innerHTML;
     el.innerHTML = l === "en" ? el.dataset.en : el.dataset.de;
@@ -1964,7 +1964,7 @@ function renderPagers() {
     });
   });
 }
-document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang, true)));
 
 /* ---------- Projekte (aus Supabase, im Admin bearbeitbar) ---------- */
 let projects = [], projLoaded = false;
