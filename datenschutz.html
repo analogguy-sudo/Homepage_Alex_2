@@ -94,7 +94,7 @@
   <article class="de">
     <h1>Datenschutz</h1>
 
-    <p>Diese Website ist ein privates Fotografie-Portfolio ohne kommerzielle Absichten. Ich verkaufe nichts, schalte keine Werbung, setze keine Cookies und verwende keine Analyse- oder Tracking-Werkzeuge.</p>
+    <p>Diese Website ist ein privates Fotografie-Portfolio ohne kommerzielle Absichten. Ich verkaufe nichts, schalte keine Werbung, setze selbst keine Cookies und verwende keine Analyse- oder Tracking-Werkzeuge.</p>
 
     <h2>Verantwortlich</h2>
     <p>Alexander Fichter<br><span class="addr">Am Großen Berge 20<br>60431 Frankfurt am Main</span><br>E-Mail: <a href="mailto:info@analogewelt.com">info@analogewelt.com</a><br>Weitere Angaben im <a href="impressum.html">Impressum</a>.</p>
@@ -105,6 +105,7 @@
 
     <h2>Bilder und Inhalte über Supabase</h2>
     <p>Die Fotos, Bildstrecken und Projekte werden aus einer Datenbank und einem Dateispeicher der Supabase Inc. (USA) geladen. Die Daten liegen auf Servern in der EU (Irland). Dabei wird Ihre IP-Adresse an Supabase übermittelt, damit die Bilder ausgeliefert werden können. Es werden keine Konten angelegt und keine Daten von Ihnen gespeichert.</p>
+    <p>Supabase schützt seine Server mit dem Dienst Cloudflare. Beim Laden der Bilder kann Cloudflare deshalb ein technisch notwendiges Cookie namens „__cf_bm“ setzen. Es unterscheidet Menschen von automatisierten Zugriffen (Bots), verfällt nach 30 Minuten und dient weder der Analyse noch der Werbung. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG); die Verarbeitung stützt sich auf das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <p>Rechtsgrundlage ist mein berechtigtes Interesse, die Fotos zuverlässig anzuzeigen (Art. 6 Abs. 1 lit. f DSGVO). Sollten im Einzelfall Daten in die USA gelangen, stützt Supabase dies auf die EU-Standardvertragsklauseln. Weitere Informationen: <a href="https://supabase.com/privacy" rel="noopener">Datenschutzerklärung von Supabase</a>.</p>
 
     <h2>Domain</h2>
@@ -132,7 +133,7 @@
   <article class="en">
     <h1>Privacy</h1>
 
-    <p>This website is a private, non-commercial photography portfolio. I don’t sell anything, show no ads, set no cookies and use no analytics or tracking tools.</p>
+    <p>This website is a private, non-commercial photography portfolio. I don’t sell anything, show no ads, set no cookies myself and use no analytics or tracking tools.</p>
 
     <h2>Controller</h2>
     <p>Alexander Fichter<br><span class="addr">Am Großen Berge 20<br>60431 Frankfurt am Main, Germany</span><br>Email: <a href="mailto:info@analogewelt.com">info@analogewelt.com</a><br>Further details in the <a href="impressum.html">legal notice</a>.</p>
@@ -143,6 +144,7 @@
 
     <h2>Images and content via Supabase</h2>
     <p>Photos, photo series and projects are loaded from a database and file storage run by Supabase Inc. (USA). The data is stored on servers in the EU (Ireland). Your IP address is transmitted to Supabase so the images can be delivered. No accounts are created and no data about you is stored.</p>
+    <p>Supabase protects its servers with Cloudflare. When the images load, Cloudflare may therefore set a strictly necessary cookie called “__cf_bm”. It tells people apart from automated access (bots), expires after 30 minutes and is not used for analytics or advertising. No consent is required for it (Section 25(2) no. 2 TDDDG); the legal basis is the legitimate interest in secure operation (Art. 6(1)(f) GDPR).</p>
     <p>The legal basis is my legitimate interest in displaying the photos reliably (Art. 6(1)(f) GDPR). Should data reach the USA in individual cases, Supabase relies on the EU Standard Contractual Clauses. More information: <a href="https://supabase.com/privacy" rel="noopener">Supabase privacy policy</a>.</p>
 
     <h2>Domain</h2>
@@ -175,15 +177,15 @@
 </footer>
 
 <script>
-function setLang(l) {
+function setLang(l, merken) {
   document.documentElement.lang = l;
   document.title = l === "en" ? "Privacy – Analoge Welt" : "Datenschutz – Analoge Welt";
-  try { localStorage.setItem("lang", l); } catch (e) {}
+  if (merken) { try { localStorage.setItem("lang", l); } catch (e) {} }
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
 }
 let lang = "de";
 try { lang = localStorage.getItem("lang") || ((navigator.language || "de").slice(0, 2) === "en" ? "en" : "de"); } catch (e) {}
-document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang, true)));
 setLang(lang);
 </script>
 </body>

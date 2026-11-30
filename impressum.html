@@ -140,15 +140,15 @@
 </footer>
 
 <script>
-function setLang(l) {
+function setLang(l, merken) {
   document.documentElement.lang = l;
   document.title = l === "en" ? "Legal notice – Analoge Welt" : "Impressum – Analoge Welt";
-  try { localStorage.setItem("lang", l); } catch (e) {}
+  if (merken) { try { localStorage.setItem("lang", l); } catch (e) {} }
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
 }
 let lang = "de";
 try { lang = localStorage.getItem("lang") || ((navigator.language || "de").slice(0, 2) === "en" ? "en" : "de"); } catch (e) {}
-document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang, true)));
 setLang(lang);
 </script>
 </body>
