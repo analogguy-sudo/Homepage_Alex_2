@@ -91,10 +91,28 @@ def strecke_vorab(p, bilder):
     return "".join(teile)
 
 
-def tuer_seite(vorlage, slug, titel, beschreibung, tuer, bild=None, galerie=None, vorab_strecke=""):
+def leuchttisch_vorab(fotos):
+    """Die Fotos des Leuchttischs (im_kontaktbogen) als schlichte Bilder mit Titel – für Suchmaschinen, die kein JavaScript
+    ausführen. Beim Laden leert renderGrid() das Raster und legt die Filmstreifen wie bisher selbst aus."""
+    e = lambda x: html.escape(x or "", quote=True)
+    teile = []
+    for f in fotos:
+        if f.get("im_kontaktbogen") is False or not f.get("storage_path"):
+            continue
+        name = f.get("title") or "Analoge Fotografie"
+        alt = ", ".join(x for x in (name, f.get("location")) if x)
+        unten = " · ".join(x for x in (f.get("location"), f.get("film")) if x)
+        teile.append(f'<figure><img src="{e(bild_url(f["storage_path"], 800))}" alt="{e(alt)}" loading="lazy">'
+                     f'<figcaption>{e(name)}{(" – " + e(unten)) if unten else ""}</figcaption></figure>')
+    return "".join(teile)
+
+
+def tuer_seite(vorlage, slug, titel, beschreibung, tuer, bild=None, galerie=None, vorab_strecke="", vorab_tisch=""):
     a = lambda x: html.escape(x, quote=True)
     url = f"{SEITE}/{slug}"
     s = vorab(vorlage, "strecke", vorab_strecke)
+    if vorab_tisch:
+        s = setze(s, r'<div class="leuchttisch" id="grid"></div>', lambda m: f'<div class="leuchttisch" id="grid">{vorab_tisch}</div>')
     s = setze(s, r"<title>[^<]*</title>", f"<title>{a(titel)}</title>")
     s = setze(s, r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{a(beschreibung)}">')
     s = setze(s, r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">')
@@ -143,7 +161,7 @@ def galerie(p, slug, text, bilder):
 def main():
     vorlage = open(os.path.join(WURZEL, "index.html"), encoding="utf-8").read()
     projekte = holen("projects?select=id,title,text_de,kind,bereich,sort&order=sort.asc")
-    fotos = holen("photos?select=title,storage_path,strecke_id,location,film,camera,year,sort&order=sort.asc,created_at.desc")
+    fotos = holen("photos?select=title,storage_path,strecke_id,location,film,camera,year,sort,im_kontaktbogen&order=sort.asc,created_at.desc")
     tueren = []   # (slug, titel, beschreibung, tuer, bild, galerie, vorab)
     for slug, titel, text in ANSICHTEN:
         tueren.append((slug, titel, text, {"v": slug}, None, None, ""))
@@ -173,7 +191,7 @@ def main():
 
     for slug, titel, text, tuer, bild, gal, vor in tueren:
         with open(os.path.join(WURZEL, slug + ".html"), "w", encoding="utf-8") as f:
-            f.write(tuer_seite(vorlage, slug, titel, text, tuer, bild, gal, vor))
+            f.write(tuer_seite(vorlage, slug, titel, text, tuer, bild, gal, vor, leuchttisch_vorab(fotos) if slug == "leuchttisch" else ""))
 
     # Türen, deren Bildstrecke es nicht mehr gibt, entfernen (nur solche, die dieses Skript selbst angelegt hat)
     alt = json.load(open(LISTE)) if os.path.exists(LISTE) else []
