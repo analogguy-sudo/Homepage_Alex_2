@@ -1163,6 +1163,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .uleiste-halter { display: none; position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; background: var(--paper); }
   body[data-view="ueber-mich"] .uleiste-halter { display: block; }
   .uleiste-halter .sleiste { position: static; margin: 0; }
+  .sleiste[hidden] { display: none; }
   .kapnr { margin: 0 0 .35rem; font-family: var(--edge); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   #equipment > .wrap { margin-top: clamp(4rem, 9vw, 8rem); padding-top: clamp(2rem, 4vw, 3rem); }
   #kontakt { margin-top: clamp(4rem, 9vw, 8rem); padding: clamp(3rem, 7vw, 6rem) 0; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
@@ -2073,12 +2074,14 @@ async function switchItem(kind, pre, items, next) {
 function renderKind(kind, pre) {
   const list = $(pre + "List"), det = $(pre + "Detail"); list.innerHTML = ""; det.innerHTML = "";
   if (!projLoaded) return;
-  const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind), sel = projSel[kind];
+  const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind);
   const strecke = kind === "bildstrecke";
+  // nur ein Projekt: gleich das Projekt zeigen – eine Übersicht mit einer einzigen Kachel und dasselbe Bild danach noch einmal wäre doppelt
+  const nurEins = !strecke && items.length === 1, sel = nurEins ? 0 : projSel[kind];
   // Hinweis behält seinen Platz (nur unsichtbar), sonst rutscht die Liste beim ersten Antippen nach oben
   const hint = $(pre + "Hint");
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
-  hint.style.visibility = items.length && sel !== null ? "hidden" : "";
+  hint.style.visibility = items.length && sel !== null ? "hidden" : ""; hint.hidden = nurEins;
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
   {
     // Bildstrecken und Projekte gleich aufgebaut: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto;
@@ -2099,8 +2102,8 @@ function renderKind(kind, pre) {
     if (sheet) {
       let leiste = sheet.querySelector(":scope > .sleiste");
       if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr(strecke ? "Bildstrecken" : "Projekte")); sheet.prepend(leiste); }
-      leiste.innerHTML = "";
-      if (items.length) {
+      leiste.innerHTML = ""; leiste.hidden = nurEins;   // ein einziges Projekt braucht keine Leiste
+      if (items.length && !nurEins) {
         const alle = document.createElement("a"); alle.href = strecke ? "/bildstrecken" : "#projekte"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
         verlinke(alle, null); leiste.appendChild(alle);
         items.forEach((p, i) => {
@@ -2148,7 +2151,7 @@ function renderKind(kind, pre) {
   const box = document.createElement("article"); box.className = strecke ? "strecke" : "pbox";
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
-  if (!strecke) h.className = "nur-vorlesen";   // bei Projekten steht der Name schon in der Leiste darüber
+  if (!strecke && !nurEins) h.className = "nur-vorlesen";   // mehrere Projekte: der Name steht schon in der Leiste darüber
   // Projekte: Text und Mitwirkende stehen wie eine Bildunterschrift unter dem Bild (cap); Bildstrecken: Text unter dem Titel
   const cap = document.createElement("div"); cap.className = "pcap";
   if (text) { const t = document.createElement("p"); t.textContent = text; (strecke ? head : cap).appendChild(t); }
