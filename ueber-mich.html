@@ -2018,8 +2018,9 @@ async function loadProjects() {
     await Promise.all(projects.filter((p) => (p.kind || "projekt") === "projekt").map(async (p) => {
       if (p.image && !(await exists(p.image))) p.image = null;
       p.images = (await Promise.all((p.images || []).map(async (n) => ((await exists(n)) ? n : null)))).filter(Boolean);
+      p.werke = (await Promise.all((Array.isArray(p.werke) ? p.werke : []).map(async (w) => (w && w.bild && (await exists(w.bild)) ? w : null)))).filter(Boolean);
     }));
-    projects = projects.filter((p) => (p.kind || "projekt") !== "projekt" || p.image || p.images.length || p.text_de || p.text_en || p.url);
+    projects = projects.filter((p) => (p.kind || "projekt") !== "projekt" || p.image || p.images.length || p.werke.length || p.text_de || p.text_en || p.url);
   } catch (e) {}
   projLoaded = true;
   hasProjects = projects.some((p) => (p.kind || "projekt") === "projekt");
