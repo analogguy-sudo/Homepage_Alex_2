@@ -104,7 +104,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 
   /* Bilderschutz: kein Ziehen, kein Auswählen, kein Speichermenü per Langdruck (iOS) */
-  img, .pimgs button, .frame35, .shot button, .lb-stage, .strip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img, .werk button, .frame35, .shot button, .lb-stage, .strip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   img { -webkit-user-drag: none; }
 
   /* Seagull-Foto im Hintergrund (nur Titelblatt) */
@@ -189,9 +189,6 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pbox h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 1.8rem; margin: 0 0 .5rem; }
   .pbox p { margin: 0 0 .9rem; color: var(--ink-soft); }
   .plink { display: inline-block; margin-bottom: .6rem; font-family: var(--edge); text-transform: uppercase; letter-spacing: .1em; font-size: .85rem; color: var(--ink); }
-  .pimgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: .8rem; }
-  .pimgs button { padding: 0; border: 0; background: none; cursor: zoom-in; }
-  .pimgs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   /* Bildstrecken */
   .filters-sub { margin: 1rem 0 .2rem; font-family: var(--edge); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   .lb-strecke { background: none; border: 0; padding: 0; margin-top: .8rem; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -539,7 +536,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   }
 
   /* Bilder „entwickeln“ sich beim Laden: aus dem Dunkel ins Bild, statt ruckartig aufzuploppen */
-  .pimgs img, .werk img, .cam img { opacity: 0; }
+  .werk img, .cam img { opacity: 0; }
   img.is-in { animation: imgIn .7s cubic-bezier(.2,.6,.3,1) forwards; }
   @keyframes imgIn { from { opacity: 0; } to { opacity: 1; } }   /* nur Deckkraft – Weichzeichner beim Einblenden bremst das Scrollen */
   #lbImg { transition: opacity .25s ease; }
@@ -815,8 +812,6 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     /* Aufmacher so hoch, dass er samt Bildunterschrift unter der Kopfzeile auf den Bildschirm passt */
     /* Aufmacher samt Bildunterschrift ganz auf dem Bildschirm, auch bei kleinen Fenstern (Kopfzeile + Titel ≈ 15,5rem) */
     .strecke.lead-split .shot.lead button, .strecke.lead-split .shot.lead figcaption { width: min(100%, calc(72vh * var(--r, .75)), calc(var(--platz, calc(100vh - 15.5rem)) * var(--r, .75))); }
-    /* ist eine Strecke gewählt, braucht es den Hinweis „Wähle eine Bildstrecke.“ nicht – der Aufmacher rückt nach oben */
-    #bildstrecken .wrap:has(.strecke) > .hint { display: none; }
     .strecke.lead-split .strecke-head h3 { font-size: clamp(2.4rem, 4vw, 3.8rem); }
     /* einzelne Hoch- und Quadratformate mittig statt links mit Leerraum daneben */
     .shot.solo button, .shot.solo figcaption { margin-inline: auto; }
@@ -1935,7 +1930,7 @@ loadPhotos().then((photos) => {
 const EN = {
   "Nach oben": "Back to top", "Werk": "Work", "Werke": "Works", "Alle Projekte": "All projects", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
-  "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
+  "Startseite": "Home", "Inhalt": "Contents", "Projekte": "Projects", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
   "Menschen & Porträts": "People & portraits", "Stadtbild": "Cityscape", "Landschaft & Natur": "Landscape & nature", "Andalusien": "Andalusia", "Burgruinen zwischen Pfalz und Elsass": "Castle ruins between the Palatinate and Alsace", "Öffnen": "Open",
   "Fotos werden geladen …": "Loading photos …",
@@ -2080,11 +2075,11 @@ function renderKind(kind, pre) {
   const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind);
   const strecke = kind === "bildstrecke";
   // nur ein Projekt: gleich das Projekt zeigen – eine Übersicht mit einer einzigen Kachel und dasselbe Bild danach noch einmal wäre doppelt
-  const nurEins = false, sel = projSel[kind];   // auch ein einzelnes Projekt hat seine Kachel (Titelbild) und darin die Werke
+  const sel = projSel[kind];
   // Hinweis behält seinen Platz (nur unsichtbar), sonst rutscht die Liste beim ersten Antippen nach oben
   const hint = $(pre + "Hint");
-  hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
-  hint.hidden = items.length > 0;   // „Wähle …“ nur, solange es nichts zu wählen gibt – sonst zeigen Leiste und Kacheln schon alles
+  hint.textContent = items.length ? "" : tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.");
+  hint.hidden = items.length > 0;   // Hinweis nur, solange es noch nichts gibt
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
   {
     // Bildstrecken und Projekte gleich aufgebaut: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto;
@@ -2105,8 +2100,8 @@ function renderKind(kind, pre) {
     if (sheet) {
       let leiste = sheet.querySelector(":scope > .sleiste");
       if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr(strecke ? "Bildstrecken" : "Projekte")); sheet.prepend(leiste); }
-      leiste.innerHTML = ""; leiste.hidden = nurEins;   // ein einziges Projekt braucht keine Leiste
-      if (items.length && !nurEins) {
+      leiste.innerHTML = "";
+      if (items.length) {
         const alle = document.createElement("a"); alle.href = strecke ? "/bildstrecken" : "#projekte"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
         verlinke(alle, null); leiste.appendChild(alle);
         items.forEach((p, i) => {
@@ -2211,7 +2206,7 @@ function renderKind(kind, pre) {
     }
   } else if (werke.length) {
     // Werke: jedes mit Lupe und seinem Namen darunter; am Computer zwei nebeneinander, am Handy untereinander
-    const g = document.createElement("div"); g.className = "werke" + (werke.length === 1 ? " eins" : "");
+    const g = document.createElement("div"); g.className = "werke";
     werke.forEach((w, k) => {
       const fig = document.createElement("figure"); fig.className = "werk";
       const b = document.createElement("button"), im = document.createElement("img");
@@ -2967,7 +2962,7 @@ $("copy").addEventListener("click", () => {   // zwei Klicks statt dblclick, dam
 /* ---------- Bilderschutz: Rechtsklick und Ziehen sperren ---------- */
 document.addEventListener("contextmenu", (e) => {
   const mode = PROFILE.schutz || "bilder";
-  if (mode === "alles" || (mode === "bilder" && e.target.closest && e.target.closest("img, .frame35, .shot, .pimgs, .lb-stage, .strip"))) e.preventDefault();
+  if (mode === "alles" || (mode === "bilder" && e.target.closest && e.target.closest("img, .frame35, .shot, .werk, .lb-stage, .strip"))) e.preventDefault();
 });
 document.addEventListener("dragstart", (e) => { if (e.target.tagName === "IMG") e.preventDefault(); });
 /* Immer die aktuelle Fassung: Safari hält offene Tabs (und die Seite bis zu 10 Minuten im Speicher) fest.
