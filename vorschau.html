@@ -1212,7 +1212,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pbox .credit .rolle { font-family: var(--edge); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--ink-soft); }
   .pbox .credit .wer { font-size: 1.05rem; color: var(--ink); font-style: normal; }
   .pbox .credit a.wer { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
-  .pbox .credit a.wer:hover { text-decoration-color: currentColor; }   /* Absätze aus dem Admin bleiben erhalten */
+  .pbox .credit a.wer:hover { text-decoration-color: currentColor; }
+  .pbox .credit .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Absätze aus dem Admin bleiben erhalten */
   .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
   .pbox .pimgs button { display: flex; justify-content: center; }
   .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
@@ -2138,7 +2139,9 @@ function renderKind(kind, pre) {
       const z = document.createElement("span"); z.className = "credit";
       const ro = document.createElement("span"); ro.className = "rolle"; ro.textContent = tr(rolle.trim()); z.appendChild(ro);
       const n = name.join(" · ").trim();
-      if (n) { const el = document.createElement(i === 0 && p.url ? "a" : "span"); el.className = "wer"; el.textContent = n + (i === 0 && p.url ? " ↗" : "");
+      if (n) { const el = document.createElement(i === 0 && p.url ? "a" : "span"); el.className = "wer"; el.textContent = n;
+        // Pfeil als Zeichnung, nicht als Schriftzeichen – sonst macht das iPhone ein buntes Emoji daraus
+        if (i === 0 && p.url) el.insertAdjacentHTML("beforeend", '<svg class="raus" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
         if (i === 0 && p.url) { el.href = p.url; el.target = "_blank"; el.rel = "noopener"; } z.appendChild(el); }
       c.appendChild(z);
     });
