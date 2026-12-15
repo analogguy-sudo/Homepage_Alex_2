@@ -1198,6 +1198,13 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     #equipment .weiter-cue { margin-top: auto; padding-top: 2rem; align-self: center; }
   }
   @media (max-width: 820px) { #equipment .weiter-cue { display: none; } }
+  /* Projekt geöffnet: Bilder groß und vollständig (nicht als kleine Vorschau), bei mehreren zwei nebeneinander */
+  .sheet.auswahl .pbox { max-width: none; background: none; border: 0; padding: 0; }
+  .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
+  .sheet.auswahl .pbox p { max-width: 60ch; }
+  .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
+  .pbox .pimgs button { display: flex; justify-content: center; }
+  .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
 </style>
 </head>
 
@@ -2041,9 +2048,14 @@ function renderKind(kind, pre) {
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
   hint.style.visibility = items.length && sel !== null ? "hidden" : "";
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
-  if (strecke) {
-    // Bildstrecken: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto, in Themen und Reisen verteilt);
-    // mit Auswahl nur die Strecke, darüber „← Alle Bildstrecken“
+  {
+    // Bildstrecken und Projekte gleich aufgebaut: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto;
+    // Bildstrecken in Themen und Reisen verteilt), mit Auswahl nur die Strecke bzw. das Projekt, oben die Leiste
+    const ziel = (p) => strecke ? "/" + kurzname(p.title) : "#projekte";
+    const titelbild = (p) => {
+      if (strecke) { const f = state.all.find((x) => x.strecke === p.id); return f ? { src: f.src, fx: f.fx, fy: f.fy } : null; }
+      const n = p.image || (p.images || [])[0]; return n ? { src: pub(n) } : null;
+    };
     const sheet = list.closest(".sheet");
     if (sheet) { sheet.classList.toggle("uebersicht", sel === null); sheet.classList.toggle("auswahl", sel !== null); }
     const verlinke = (el, i) => el.addEventListener("click", (e) => {
@@ -2054,13 +2066,13 @@ function renderKind(kind, pre) {
     // dezente Leiste, die beim Scrollen oben mitläuft: „← Alle“ und alle Strecken, die aktuelle unterstrichen
     if (sheet) {
       let leiste = sheet.querySelector(":scope > .sleiste");
-      if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr("Bildstrecken")); sheet.prepend(leiste); }
+      if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr(strecke ? "Bildstrecken" : "Projekte")); sheet.prepend(leiste); }
       leiste.innerHTML = "";
       if (items.length) {
-        const alle = document.createElement("a"); alle.href = "/bildstrecken"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
+        const alle = document.createElement("a"); alle.href = strecke ? "/bildstrecken" : "#projekte"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
         verlinke(alle, null); leiste.appendChild(alle);
         items.forEach((p, i) => {
-          const a = document.createElement("a"); a.href = "/" + kurzname(p.title); a.textContent = tr(p.title);
+          const a = document.createElement("a"); a.href = ziel(p); a.textContent = tr(p.title);
           if (i === sel) a.setAttribute("aria-current", "page");
           verlinke(a, i); leiste.appendChild(a);
         });
@@ -2068,36 +2080,29 @@ function renderKind(kind, pre) {
       }
     }
     if (sel === null && items.length) {   // keine Strecke gewählt: Übersicht als Kacheln (mit Auswahl führt die Leiste zurück)
-      const gruppen = [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]];
+      const gruppen = strecke ? [[tr("Themen"), items.filter((x) => x.bereich === "allgemein")], [tr("Reisen & Touren"), items.filter((x) => x.bereich !== "allgemein")]] : [["", items]];
       gruppen.forEach(([titel, liste]) => {
         if (!liste.length) return;
-        const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf);
+        if (titel) { const kopf = document.createElement("p"); kopf.className = "filters-sub"; kopf.textContent = titel; list.appendChild(kopf); }
         const raster = document.createElement("div"); raster.className = "skacheln"; raster.style.setProperty("--n", Math.min(3, liste.length));
         // ausgewogene Reihen: nie eine Kachel allein – z. B. 4 → 2+2, 5 → 3+2, 7 → 3+2+2 (jede Reihe füllt die Breite)
         const reihen = Math.ceil(liste.length / 3), basis = Math.floor(liste.length / reihen), mehr = liste.length % reihen, breite = [];
         for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
         liste.forEach((p) => {
-          const i = items.indexOf(p), f = state.all.find((x) => x.strecke === p.id);
-          const a = document.createElement("a"); a.className = "skachel"; a.href = "/" + kurzname(p.title);
+          const i = items.indexOf(p), f = titelbild(p);
+          const a = document.createElement("a"); a.className = "skachel"; a.href = ziel(p);
           const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
           // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
           a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
           a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
-          a.style.setProperty("--span", breite[liste.indexOf(p)] || 2);
+          a.style.setProperty("--span", liste.length === 1 ? 3 : (breite[liste.indexOf(p)] || 2));   // eine einzelne Kachel nur halb breit
           verlinke(a, i); raster.appendChild(a);
         });
         list.appendChild(raster);
       });
     }
   }
-  // Projekte: einfache Liste zum Auswählen (Bildstrecken haben oben ihre Kacheln und die Leiste)
-  if (!strecke) items.forEach((p, i) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = tr(p.title);
-    b.setAttribute("aria-pressed", String(i === sel));
-    b.addEventListener("click", () => switchItem(kind, pre, items, sel === i ? null : i));
-    list.appendChild(b);
-  });
   const p = items[sel]; if (!p) return;
   const text = (lang === "en" && p.text_en) || p.text_de || "";
   const fotos = strecke ? state.all.filter((f) => f.strecke === p.id) : [];
@@ -2161,7 +2166,7 @@ function renderKind(kind, pre) {
     imgs.forEach((src, k) => {
       const b = document.createElement("button"), im = document.createElement("img");
       b.type = "button"; im.alt = p.title; im.loading = "lazy"; im.decoding = "async";
-      im.src = thumb(src); fadeIn(im, src); b.appendChild(im);
+      im.src = thumb(src); fadeIn(im, sized(src, 1600)); b.appendChild(im);   // groß genug für die volle Breite, ohne das Original zu laden
       b.addEventListener("click", () => open(k));
       g.appendChild(b);
     });
