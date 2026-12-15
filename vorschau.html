@@ -540,7 +540,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   }
 
   /* Bilder „entwickeln“ sich beim Laden: aus dem Dunkel ins Bild, statt ruckartig aufzuploppen */
-  .pimgs img, .cam img { opacity: 0; }
+  .pimgs img, .werk img, .cam img { opacity: 0; }
   img.is-in { animation: imgIn .7s cubic-bezier(.2,.6,.3,1) forwards; }
   @keyframes imgIn { from { opacity: 0; } to { opacity: 1; } }   /* nur Deckkraft – Weichzeichner beim Einblenden bremst das Scrollen */
   #lbImg { transition: opacity .25s ease; }
@@ -1213,20 +1213,19 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .nur-vorlesen { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .lb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
   .lb-link .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Pfeil beim verlinkten Namen in der Großansicht */
-  .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
-  .pbox .pimgs button { display: flex; justify-content: center; }
-  .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
-  /* ein Bild: Bild und Unterschrift bilden eine Einheit, so breit wie das Bild, mittig */
-  .pbox .pimgs.eins { display: table; margin: 1.4rem auto 0; }
-  .pbox .pimgs.eins figcaption { display: table-caption; caption-side: bottom; }
-  .pbox .pcap { padding-top: 1rem; }
-  .pbox .pimgs button { position: relative; }
+  /* Werke eines Projekts: Bild und Name bilden eine Einheit (so breit wie das Bild), mittig in ihrer Spalte */
+  .werke { display: grid; gap: 2.6rem 2.2rem; margin-top: 1.6rem; align-items: start; }
+  @media (min-width: 700px) { .werke { grid-template-columns: repeat(2, minmax(0, 1fr)); } .werke.eins { grid-template-columns: minmax(0, 1fr); } }
+  .werk { display: table; margin: 0 auto; }
+  .werk button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 78vh; }
+  .werke:not(.eins) .werk img { max-height: 62vh; }
+  .werk figcaption { display: table-caption; caption-side: bottom; padding-top: .8rem; font-style: italic; font-size: 1.05rem; color: var(--ink); }
   .pbox .lupe { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: grid; place-items: center;
     color: #fff; background: rgba(15,15,15,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 14px rgba(0,0,0,.25);
     pointer-events: none; transition: transform .35s cubic-bezier(.2,.7,.2,1), background-color .35s ease; }
   .pbox .lupe svg { width: 26px; height: 26px; }
-  .pbox .pimgs button:hover .lupe, .pbox .pimgs button:focus-visible .lupe { transform: scale(1.12); background: rgba(15,15,15,.6); }
-  .pbox .pcap > p { margin: 0 0 .5rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
+  .werk button:hover .lupe, .werk button:focus-visible .lupe { transform: scale(1.12); background: rgba(15,15,15,.6); }
 </style>
 </head>
 
@@ -2077,7 +2076,7 @@ function renderKind(kind, pre) {
   const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind);
   const strecke = kind === "bildstrecke";
   // nur ein Projekt: gleich das Projekt zeigen – eine Übersicht mit einer einzigen Kachel und dasselbe Bild danach noch einmal wäre doppelt
-  const nurEins = !strecke && items.length === 1, sel = nurEins ? 0 : projSel[kind];
+  const nurEins = false, sel = projSel[kind];   // auch ein einzelnes Projekt hat seine Kachel (Titelbild) und darin die Werke
   // Hinweis behält seinen Platz (nur unsichtbar), sonst rutscht die Liste beim ersten Antippen nach oben
   const hint = $(pre + "Hint");
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
@@ -2089,7 +2088,7 @@ function renderKind(kind, pre) {
     const ziel = (p) => strecke ? "/" + kurzname(p.title) : "#projekte";
     const titelbild = (p) => {
       if (strecke) { const f = streckeFotos(p.id)[0]; return f ? { src: f.src, fx: f.fx, fy: f.fy } : null; }
-      const n = p.image || (p.images || [])[0]; return n ? { src: pub(n) } : null;
+      const n = p.image || ((p.werke || [])[0] || {}).bild || (p.images || [])[0]; return n ? { src: pub(n) } : null;   // Titelbild, sonst das erste Werk
     };
     const sheet = list.closest(".sheet");
     if (sheet) { sheet.classList.toggle("uebersicht", sel === null); sheet.classList.toggle("auswahl", sel !== null); }
@@ -2141,23 +2140,26 @@ function renderKind(kind, pre) {
   const p = items[sel]; if (!p) return;
   const text = (lang === "en" && p.text_en) || p.text_de || "";
   const fotos = strecke ? streckeFotos(p.id) : [];
-  const imgs = strecke ? fotos.map((f) => f.src) : [p.image, ...(p.images || [])].filter(Boolean).map(pub);
+  // Projekte: Werke mit eigenen Angaben (Name, Mitwirkende, Link); ältere Projekte ohne Werke zeigen ihre Bilder
+  const werke = strecke ? [] : (Array.isArray(p.werke) && p.werke.length ? p.werke : [p.image, ...(p.images || [])].filter(Boolean).map((b) => ({ bild: b }))).filter((w) => w && w.bild);
+  const imgs = strecke ? fotos.map((f) => f.src) : werke.map((w) => pub(w.bild));
+  const mwZeilen = (s) => (s || "").split("\n").map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
+  const werkName = (w) => (lang === "en" && w.titel_en) || w.titel || "";
   const open = (k) => {
-    // Großansicht eines Projekts: Werk (Text) und die Mitwirkenden, der erste Name verlinkt; ohne Mitwirkende wie bisher „Öffnen“
-    const zeilen = [["Werk", text], ...mw.map(([rolle, ...name], i) => { const n = name.join(" · ").trim(); return [rolle.trim(), i === 0 && p.url && n ? { text: n, href: p.url } : n]; })];
-    state.lb = strecke ? fotos : imgs.map((s2) => ({ src: s2, title: p.title, rows: zeilen, link: mw.length ? null : p.url }));
+    // Großansicht: je Werk Name und Mitwirkende (Rolle · Name), der erste Name führt zum Link
+    state.lb = strecke ? fotos : werke.map((w, i) => {
+      const mw = mwZeilen(w.mitwirkende);
+      return { src: imgs[i], title: werkName(w) || p.title, link: mw.length ? null : w.url,
+        rows: [["Werk", werkName(w)], ...mw.map(([rolle, ...name], j) => { const n = name.join(" · ").trim(); return [rolle.trim(), j === 0 && w.url && n ? { text: n, href: w.url } : n]; })] };
+    });
     state.index = k; showLightbox(); lb.showModal(); fitLb();
   };
   const box = document.createElement("article"); box.className = strecke ? "strecke" : "pbox";
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
-  if (!strecke && !nurEins) h.className = "nur-vorlesen";   // mehrere Projekte: der Name steht schon in der Leiste darüber
-  // Projekte: Text und Mitwirkende stehen wie eine Bildunterschrift unter dem Bild (cap); Bildstrecken: Text unter dem Titel
-  const cap = document.createElement("div"); cap.className = "pcap";
-  if (text) { const t = document.createElement("p"); t.textContent = text; (strecke ? head : cap).appendChild(t); }
-  // Mitwirkende: je Zeile „Rolle · Name“, darunter klein wie eine Bildunterschrift; der erste Name führt zum Link
-  const mw = (!strecke && p.mitwirkende ? p.mitwirkende.split("\n") : []).map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
-  if (p.url && !mw.length) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
+  if (!strecke) h.className = "nur-vorlesen";   // bei Projekten steht der Name schon in der Leiste darüber
+  if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }   // Projekt: Einleitung über den Werken
+  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
     // Bildstrecke wie eine Magazinstrecke – erstes Bild groß, Querformate über die volle Breite,
     // Hochformate paarweise nebeneinander, darunter eine Zeile wie der Rand eines Negativs
@@ -2203,21 +2205,24 @@ function renderKind(kind, pre) {
       ig.innerHTML = `<span>${tr("Mehr davon – neue Bilder zuerst auf Instagram")}</span><a href="https://instagram.com/${PROFILE.instagram}" target="_blank" rel="noopener">@${PROFILE.instagram} →</a>`;
       box.appendChild(ig);
     }
-  } else if (imgs.length) {
-    const g = document.createElement(imgs.length === 1 ? "figure" : "div"); g.className = "pimgs" + (imgs.length === 1 ? " eins" : "");
-    imgs.forEach((src, k) => {
+  } else if (werke.length) {
+    // Werke: jedes mit Lupe und seinem Namen darunter; am Computer zwei nebeneinander, am Handy untereinander
+    const g = document.createElement("div"); g.className = "werke" + (werke.length === 1 ? " eins" : "");
+    werke.forEach((w, k) => {
+      const fig = document.createElement("figure"); fig.className = "werk";
       const b = document.createElement("button"), im = document.createElement("img");
-      b.type = "button"; im.alt = p.title; im.loading = "lazy"; im.decoding = "async";
-      im.src = thumb(src); fadeIn(im, sized(src, 1600)); b.appendChild(im);
-      b.setAttribute("aria-label", tr(p.title) + " " + tr("vergrößern"));
-      // Lupe mitten im Bild: zeigt auch am Handy, dass sich das Bild mit allen Angaben öffnen lässt
-      b.insertAdjacentHTML("beforeend", '<span class="lupe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 15.2l4.6 4.6M10.5 7.9v5.2M7.9 10.5h5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>');   // groß genug für die volle Breite, ohne das Original zu laden
+      b.type = "button"; im.alt = werkName(w) || p.title; im.loading = k > 1 ? "lazy" : "eager"; im.decoding = "async";
+      im.src = thumb(imgs[k]); fadeIn(im, sized(imgs[k], 1600)); b.appendChild(im);
+      b.setAttribute("aria-label", (werkName(w) || tr(p.title)) + " " + tr("vergrößern"));
+      // Lupe mitten im Bild: zeigt auch am Handy, dass sich das Werk mit allen Angaben öffnen lässt
+      b.insertAdjacentHTML("beforeend", '<span class="lupe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 15.2l4.6 4.6M10.5 7.9v5.2M7.9 10.5h5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>');
       b.addEventListener("click", () => open(k));
-      g.appendChild(b);
+      fig.appendChild(b);
+      if (werkName(w)) { const fc = document.createElement("figcaption"); fc.textContent = werkName(w); fig.appendChild(fc); }
+      g.appendChild(fig);
     });
     box.appendChild(g);
-    if (cap.childNodes.length) { if (imgs.length === 1) { const fc = document.createElement("figcaption"); fc.appendChild(cap); g.appendChild(fc); } else box.appendChild(cap); }   // Unterschrift unter dem Bild
-  } else if (!strecke && cap.childNodes.length) box.appendChild(cap);
+  }
   det.appendChild(box);
 }
 

@@ -46,6 +46,12 @@ main{padding-top:calc(env(safe-area-inset-top) + 1.5rem);padding-left:calc(env(s
 .tile .n{font-size:.8rem;color:#a8a8a5}.tile.drag{opacity:.3}.hint{color:#a8a8a5;font-size:.9rem}
 .order{position:sticky;bottom:0;z-index:5;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:#151515;border:1px solid #333;border-radius:6px;padding:.6rem .9rem;margin:.8rem 0}
 .item.changed{border-color:#6b5a1e;background:#1d1a10}.order.dirty{background:#2a2410;border-color:#6b5a1e}button:disabled{opacity:.4;cursor:default}
+.item>.pwerke{grid-column:1 / -1}.pwerke{margin-top:.2rem;display:flex;flex-direction:column;gap:.7rem}.pwerke>button{align-self:flex-start}
+.ptitel,.pwerk{background:#111;border:1px solid #2a2a2a;border-radius:6px;padding:.7rem}.ptitel b,.pwh{display:block;font-size:.85rem;color:#c9c9c5;margin-bottom:.5rem}.pwh{margin:.4rem 0 0}
+.pzeile{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}.pzeile img,.pwerk img{width:72px;height:72px;object-fit:cover;border-radius:3px}
+.pwerk{display:grid;grid-template-columns:72px 1fr auto;gap:.8rem;align-items:start}.pwf{display:flex;flex-direction:column;gap:.45rem;min-width:0}.pwm{display:flex;flex-direction:column;gap:.3rem}.pwm button{padding:.2rem .55rem}
+button.del{color:#f19999;border-color:#6b2a2a}
+@media (max-width:560px){.pwerk{grid-template-columns:56px 1fr}.pwerk img{width:56px;height:56px}.pwm{grid-column:1 / -1;flex-direction:row}}
 .th button{position:absolute;top:-7px;right:-7px;width:20px;height:20px;padding:0;border-radius:50%;line-height:1;font-size:.9rem}
 </style></head><body><main>
 <h1>Admin – Analoge Welt</h1><p class="msg" id="msg" role="status"></p>
@@ -82,14 +88,14 @@ main{padding-top:calc(env(safe-area-inset-top) + 1.5rem);padding-left:calc(env(s
 <div class="row" id="fotos" style="align-items:center"><label class="kb" for="lfilter">Anzeigen:</label><select id="lfilter"></select></div>
 <div id="list"></div>
 <h1 style="margin-top:2.5rem" id="strecken-admin">Bildstrecken und Projekte</h1>
-<p class="hint"><b>Bildstrecke:</b> ein allgemeines Thema (Menschen &amp; Porträts, Stadtbild, Landschaft &amp; Natur) oder eine Strecke unter „Reisen &amp; Touren“. Welche Fotos dazugehören, stellst du oben beim jeweiligen Foto ein. <b>Projekt:</b> eine Arbeit, die über das Fotografieren hinausgeht, etwa Cyanotypie. Nur bei Projekten werden die Bilder hier hochgeladen.</p>
+<p class="hint"><b>Bildstrecke:</b> ein allgemeines Thema (Menschen &amp; Porträts, Stadtbild, Landschaft &amp; Natur) oder eine Strecke unter „Reisen &amp; Touren“. Welche Fotos dazugehören, stellst du oben beim jeweiligen Foto ein. <b>Projekt:</b> eine Arbeit, die über das Fotografieren hinausgeht, etwa Cyanotypie. Nur bei Projekten werden die Bilder hier hochgeladen: ein Titelbild für die Kachel und die Werke, jedes mit Name und Mitwirkenden.</p>
 <form id="pf" class="box"><b>Neue Bildstrecke oder neues Projekt</b>
+<p class="hint" style="margin:.4rem 0 0">Bilder: das erste wird das <b>Titelbild</b> der Kachel (z. B. dein Equipment), alle weiteren werden <b>Werke</b>. Namen und Mitwirkende der Werke trägst du danach unten beim Projekt ein.</p>
 <div class="row"><input id="pimg" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" multiple></div>
 <div class="row"><select name="kind"><option value="bildstrecke">Bildstrecke</option><option value="projekt">Projekt</option></select><select name="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select><input name="title" placeholder="Titel (z. B. Andalusien)" required><input name="url" placeholder="Link (https://… oder leer)"><input name="sort" type="number" placeholder="Reihenfolge"></div>
-<div class="row"><textarea name="mitwirkende" rows="2" placeholder="Mitwirkende, je Zeile: Rolle · Name (z. B. Malerei · Eva Narváez)"></textarea></div>
 <div class="row"><textarea name="text_de" rows="3" placeholder="Text deutsch"></textarea><textarea name="text_en" rows="3" placeholder="Text englisch"></textarea></div>
 <button>Anlegen</button></form>
-<script>(()=>{const f=document.getElementById("pf"),z=()=>{f.elements.bereich.hidden=f.elements.kind.value!=="bildstrecke";f.elements.mitwirkende.closest(".row").hidden=f.elements.kind.value==="bildstrecke";document.getElementById("pimg").closest(".row").hidden=f.elements.kind.value==="bildstrecke"};f.elements.kind.addEventListener("change",z);z()})();</script>
+<script>(()=>{const f=document.getElementById("pf"),z=()=>{f.elements.bereich.hidden=f.elements.kind.value!=="bildstrecke";document.getElementById("pimg").closest(".row").hidden=f.elements.kind.value==="bildstrecke"};f.elements.kind.addEventListener("change",z);z()})();</script>
 <div id="plist"></div>
 <h1 style="margin-top:2.5rem" id="kameras-admin">Kameras</h1>
 <p class="hint">Erscheinen auf „Über mich“ unter <b>Equipment</b>, mit Foto, Produktionsjahren und Beschreibung. Der <b>Name</b> muss genau so geschrieben sein wie im Feld „Kamera“ bei den Fotos, dann verlinkt die Großansicht eines Fotos auf die Kamera. Kamerafotos am besten im Querformat 4:3. Seriennummer und Baujahr sind für dich; das Baujahr erscheint als „Mein Exemplar: 1981“.</p>
@@ -271,28 +277,68 @@ $("bulk").onsubmit=async e=>{e.preventDefault();const fs=[...$("bf").files];let 
     const o={cat:$("bulk-kfilm").value||null,strecke_id:$("bulk-strecke").value||null,im_kontaktbogen:e.target.elements.kb.checked,title:file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Ohne Titel",storage_path:name,image_path:name,sort:pos,position:pos};
     await api("/rest/v1/photos",{method:"POST",headers:J,body:JSON.stringify(o)})}
   e.target.reset();say(fs.length+" Fotos hochgeladen.");load()}catch(x){say("Fehler bei Foto "+n+": "+x.message);load()}};
-const PF=["title","url","mitwirkende","text_de","text_en","sort"];let prows=[];
-const PF_NAME={mitwirkende:"Mitwirkende (je Zeile: Rolle · Name, der erste Name wird zum Link)",title:"Titel",url:"Link (https://… oder leer)",text_de:"Text deutsch",text_en:"Text englisch",sort:"Reihenfolge"};
+const PF=["title","url","text_de","text_en","sort"];let prows=[];
+const PF_NAME={title:"Titel",url:"Link zum Projekt (https://… oder leer)",text_de:"Text deutsch (Einleitung)",text_en:"Text englisch (Einleitung)",sort:"Reihenfolge"};
 async function putImage(file,prefix="projekt_"){const bmp=await decode(file),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
   c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   const blob=await withMeta(await new Promise(r=>c.toBlob(r,"image/jpeg",.88))),slug=file.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\.[^.]+$/,"").replace(/[^\w-]+/g,"_"),name=prefix+Date.now()+"_"+slug+".jpg";
   await api("/storage/v1/object/photos/"+name,{method:"POST",headers:{"Content-Type":"image/jpeg","cache-control":"max-age=31536000"},body:blob});return name}   // Dateiname ist eindeutig: Browser dürfen das Bild ein Jahr lang behalten
 async function loadP(){try{await keep();prows=await(await api("/rest/v1/projects?select=*&order=sort.asc")).json();drawP();fillStrecke($("up-strecke"),$("up-strecke").value);fillStrecke($("bulk-strecke"),$("bulk-strecke").value)}catch(x){say(x.message)}}
 function drawP(){const L=$("plist");L.innerHTML="";prows.forEach(r=>{const d=document.createElement("div");d.className="box item";
-  d.innerHTML='<img alt="" loading="lazy"><div><div class="row">'+PF.map(k=>k.startsWith("text")||k==="mitwirkende"?'<textarea data-k="'+k+'" rows="3" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'"></textarea>':'<input data-k="'+k+'" type="'+(k==="sort"?"number":"text")+'" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'">').join("")+'<select data-k="kind"><option value="projekt">Projekt</option><option value="bildstrecke">Bildstrecke</option></select><select data-k="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select></div><button type="button" class="sv">Speichern</button> <button type="button" class="s dl">Löschen</button></div>';
-  {const tb=r.image||(r.images||[])[0];if(tb)d.querySelector("img").src=thumb(tb);else d.querySelector("img").style.visibility="hidden";}   // Titelbild = das erste Bild
+  d.innerHTML='<img alt="" loading="lazy"><div><div class="row">'+PF.map(k=>k.startsWith("text")?'<textarea data-k="'+k+'" rows="3" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'"></textarea>':'<input data-k="'+k+'" type="'+(k==="sort"?"number":"text")+'" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'">').join("")+'<select data-k="kind"><option value="projekt">Projekt</option><option value="bildstrecke">Bildstrecke</option></select><select data-k="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select></div><button type="button" class="sv">Speichern</button> <button type="button" class="s dl">Löschen</button></div>';
+  {const tb=r.image||((r.werke||[])[0]||{}).bild||(r.images||[])[0];if(tb)d.querySelector("img").src=thumb(tb);else d.querySelector("img").style.visibility="hidden";}   // Titelbild = das erste Bild
   d.querySelectorAll("[data-k]").forEach(i=>i.value=r[i.dataset.k]??"");
-  {const ks=d.querySelector('[data-k="kind"]'),bs=d.querySelector('[data-k="bereich"]'),mw=d.querySelector('[data-k="mitwirkende"]');if(ks&&bs){const z=()=>{bs.hidden=ks.value!=="bildstrecke";if(mw)mw.hidden=ks.value==="bildstrecke"};ks.addEventListener("change",z);z()}}   // „Bereich“ gibt es nur bei Bildstrecken
-  if(r.kind!=="bildstrecke"){const sh=document.createElement("div");sh.className="strip";d.children[1].appendChild(sh);strip(sh,r,"projects","images","image","bild_")}
-  d._save=async()=>{const o={};d.querySelectorAll("[data-k]").forEach(i=>{const v=i.value.trim();o[i.dataset.k]=i.dataset.k==="sort"?(v===""?0:Number(v)):(v||null)});
+  {const ks=d.querySelector('[data-k="kind"]'),bs=d.querySelector('[data-k="bereich"]');if(ks&&bs){const z=()=>{bs.hidden=ks.value!=="bildstrecke"};ks.addEventListener("change",z);z()}}   // „Bereich“ gibt es nur bei Bildstrecken
+  if(r.kind!=="bildstrecke"){const sh=document.createElement("div");sh.className="pwerke";d.appendChild(sh);projektBilder(sh,r,d)}
+  d._save=async()=>{const o={};d.querySelectorAll("[data-k]").forEach(i=>{const v=i.value.trim();o[i.dataset.k]=i.dataset.k==="sort"?(v===""?0:Number(v)):(v||null)});if(r.kind!=="bildstrecke")o.werke=r.werke||[];
     await api("/rest/v1/projects?id=eq."+r.id,{method:"PATCH",headers:J,body:JSON.stringify(o)});Object.assign(r,o)};
   track(d);
-  d.querySelector(".dl").onclick=async()=>{if(!confirm("Wirklich löschen?"))return;try{await api("/rest/v1/projects?id=eq."+r.id,{method:"DELETE"});for(const n of [r.image,...(r.images||[])].filter(Boolean))if(!rows.some(x=>x.storage_path===n))await api("/storage/v1/object/photos/"+enc(n),{method:"DELETE"}).catch(()=>{});say("Gelöscht.");await load()}catch(x){say(x.message)}};
+  d.querySelector(".dl").onclick=async()=>{if(!confirm("Wirklich löschen?"))return;try{await api("/rest/v1/projects?id=eq."+r.id,{method:"DELETE"});for(const n of [...new Set([r.image,...(r.images||[]),...(r.werke||[]).map(w=>w.bild)].filter(Boolean))])if(!rows.some(x=>x.storage_path===n))await api("/storage/v1/object/photos/"+enc(n),{method:"DELETE"}).catch(()=>{});say("Gelöscht.");await load()}catch(x){say(x.message)}};
   L.appendChild(d)});upd()}
 $("pf").onsubmit=async e=>{e.preventDefault();say("Speichere …");try{const f=e.target.elements,file=$("pimg").files[0];
-  const o={kind:f.kind.value,bereich:f.bereich.value,title:f.title.value.trim(),url:f.url.value.trim()||null,mitwirkende:f.mitwirkende.value.trim()||null,text_de:f.text_de.value.trim()||null,text_en:f.text_en.value.trim()||null,sort:f.sort.value===""?Math.max(0,...prows.map(r=>r.sort||0))+1:Number(f.sort.value)};
-  const names=[];for(const x of $("pimg").files)names.push(await putImage(x));if(names.length){o.image=names[0];o.images=names.slice(1)}
+  const o={kind:f.kind.value,bereich:f.bereich.value,title:f.title.value.trim(),url:f.url.value.trim()||null,text_de:f.text_de.value.trim()||null,text_en:f.text_en.value.trim()||null,sort:f.sort.value===""?Math.max(0,...prows.map(r=>r.sort||0))+1:Number(f.sort.value)};
+  const names=[];for(const x of $("pimg").files)names.push(await putImage(x));if(names.length){if(o.kind==="projekt"){o.image=names[0];o.werke=names.slice(1).map(b=>({bild:b}))}else{o.image=names[0];o.images=names.slice(1)}}   // Projekt: erstes Bild = Titelbild der Kachel, weitere = Werke
   await api("/rest/v1/projects",{method:"POST",headers:J,body:JSON.stringify(o)});e.target.reset();say("Angelegt.");loadP()}catch(x){say(x.message)}};
+/* Projekt: Titelbild (nur für die Kachel) und Werke – jedes Werk mit Bild, Name, Mitwirkenden und Link.
+   Bilder hochladen, entfernen und verschieben speichert sofort; Texte mit „Speichern“ bzw. „Alle Änderungen speichern“. */
+const BILDTYP="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic";
+function projektBilder(host,r,d){
+  r.werke=Array.isArray(r.werke)?r.werke:[];
+  const sichern=async o=>{await api("/rest/v1/projects?id=eq."+r.id,{method:"PATCH",headers:J,body:JSON.stringify(o)});Object.assign(r,o)};
+  const benutzt=n=>n===r.image||(r.images||[]).includes(n)||r.werke.some(w=>w.bild===n)||rows.some(x=>x.storage_path===n)||prows.some(x=>x!==r&&(x.image===n||(x.images||[]).includes(n)||(x.werke||[]).some(w=>w.bild===n)));
+  const weg=async n=>{if(n&&!benutzt(n))await api("/storage/v1/object/photos/"+enc(n),{method:"DELETE"}).catch(()=>{})};
+  const waehle=(mehr,fertig)=>{const i=document.createElement("input");i.type="file";i.accept=BILDTYP;i.multiple=mehr;i.hidden=true;host.appendChild(i);i.onchange=async()=>{try{say("Lade hoch …");const n=[];for(const f of i.files)n.push(await putImage(f,"bild_"));await fertig(n);say("Gespeichert.")}catch(e){say(e.message)}i.remove()};i.click()};
+  const knopf=(t,fn,cls)=>{const b=document.createElement("button");b.type="button";b.className="s"+(cls?" "+cls:"");b.textContent=t;b.onclick=fn;return b};
+  const feld=(name,el)=>{const l=document.createElement("label");l.className="fl";const sp=document.createElement("span");sp.textContent=name;l.append(sp,el);return l};
+  const zeichne=()=>{host.innerHTML="";
+    // Titelbild
+    const tb=document.createElement("div");tb.className="ptitel";
+    const h=document.createElement("b");h.textContent="Titelbild (nur für die Kachel in der Übersicht)";tb.appendChild(h);
+    const z=document.createElement("div");z.className="pzeile";
+    if(r.image){const im=document.createElement("img");im.src=thumb(r.image);im.alt="";z.appendChild(im)}
+    else{const k=document.createElement("span");k.className="hint";k.textContent="Keins – die Kachel zeigt das erste Werk.";z.appendChild(k)}
+    z.appendChild(knopf(r.image?"Anderes Titelbild":"Titelbild wählen",()=>waehle(false,async n=>{const alt=r.image;await sichern({image:n[0]});await weg(alt);zeichne()})));
+    if(r.image)z.appendChild(knopf("Entfernen",async()=>{if(!confirm("Titelbild entfernen?"))return;const alt=r.image;await sichern({image:null});await weg(alt);zeichne()},"del"));
+    tb.appendChild(z);host.appendChild(tb);
+    // Werke
+    const wh=document.createElement("b");wh.textContent="Werke ("+r.werke.length+")";wh.className="pwh";host.appendChild(wh);
+    r.werke.forEach((w,i)=>{const c=document.createElement("div");c.className="pwerk";
+      const im=document.createElement("img");im.src=thumb(w.bild);im.alt="";c.appendChild(im);
+      const f=document.createElement("div");f.className="pwf";
+      const ti=document.createElement("input");ti.value=w.titel||"";ti.placeholder="z. B. Notenschlüssel";ti.oninput=()=>{w.titel=ti.value.trim()||null};
+      const mw=document.createElement("textarea");mw.rows=3;mw.value=w.mitwirkende||"";mw.placeholder="Malerei · Eva Narváez\nCyanotypie-Druck · A.T. Fichter";mw.oninput=()=>{w.mitwirkende=mw.value.trim()||null};
+      const ur=document.createElement("input");ur.value=w.url||"";ur.placeholder="https://… (oder leer)";ur.oninput=()=>{w.url=ur.value.trim()||null};
+      f.append(feld("Name des Werks",ti),feld("Mitwirkende – je Zeile: Rolle · Name",mw),feld("Link zum ersten Namen",ur));
+      const m=document.createElement("div");m.className="pwm";
+      const tausch=async j=>{const a=r.werke.slice();[a[i],a[j]]=[a[j],a[i]];await sichern({werke:a});zeichne()};
+      const hoch=knopf("↑",()=>tausch(i-1));hoch.disabled=i===0;hoch.title="nach vorne";
+      const runter=knopf("↓",()=>tausch(i+1));runter.disabled=i===r.werke.length-1;runter.title="nach hinten";
+      m.append(hoch,runter,knopf("✕",async()=>{if(!confirm("Werk „"+(w.titel||"ohne Namen")+"“ entfernen?"))return;const a=r.werke.filter(x=>x!==w);await sichern({werke:a});await weg(w.bild);zeichne()},"del"));
+      c.append(f,m);host.appendChild(c)});
+    host.appendChild(knopf("+ Werk hinzufügen",()=>waehle(true,async n=>{await sichern({werke:[...r.werke,...n.map(b=>({bild:b}))]});zeichne()})));
+  };
+  zeichne();
+}
 function strip(host,r,table,field,legacy,prefix){
   const list=()=>[...(legacy&&r[legacy]?[r[legacy]]:[]),...(r[field]||[])];
   const draw2=()=>{host.innerHTML="";
