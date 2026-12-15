@@ -1216,7 +1216,12 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pbox .pimgs.eins { display: table; margin: 1.4rem auto 0; }
   .pbox .pimgs.eins figcaption { display: table-caption; caption-side: bottom; }
   .pbox .pcap { padding-top: 1rem; }
-  .pbox .pcap > p { margin: 0 0 1rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
+  .pbox .pmehr { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem 0; border: 0; background: none; color: var(--ink-soft); cursor: pointer;
+    font-family: var(--edge); text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; }
+  .pbox .pmehr svg { width: 1.05rem; height: 1.05rem; }
+  .pbox .pmehr span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .pbox .pmehr:hover { color: var(--ink); }
+  .pbox .pcap > p { margin: 0 0 .5rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
 </style>
 </head>
 
@@ -1918,7 +1923,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Werk": "Work", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Werk": "Work", "Details und Mitwirkende": "Details and credits", "Details ansehen": "View details", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -2198,6 +2203,12 @@ function renderKind(kind, pre) {
       g.appendChild(b);
     });
     box.appendChild(g);
+    if (!strecke) {   // sichtbarer Hinweis, dass es zum Bild mehr gibt (am Handy gibt es keinen Mauszeiger, der das verrät)
+      const m = document.createElement("button"); m.type = "button"; m.className = "pmehr";
+      m.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4M8 4.9v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span></span>';
+      m.querySelector("span").textContent = tr(mw.length ? "Details und Mitwirkende" : "Details ansehen");
+      m.addEventListener("click", () => open(0)); cap.appendChild(m);
+    }
     if (cap.childNodes.length) { if (imgs.length === 1) { const fc = document.createElement("figcaption"); fc.appendChild(cap); g.appendChild(fc); } else box.appendChild(cap); }   // Unterschrift unter dem Bild
   } else if (!strecke && cap.childNodes.length) box.appendChild(cap);
   det.appendChild(box);
