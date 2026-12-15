@@ -231,6 +231,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .other { max-width: 50ch; margin: 1.25rem 0 0; color: var(--ink-soft); }
   .other span { display: block; }
   .other span[hidden] { display: none; }
+  .lb-ctrl [hidden] { display: none !important; }
 
   /* ===== 6. Fußzeile ===== */
   footer { padding-block: 1.75rem; font-size: .92rem; color: var(--ink-soft); }
@@ -316,6 +317,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     }
     .lb-stage { height: 46dvh; }   /* feste Bildfläche: beim Weiterblättern springen Angaben und Knöpfe nicht */
     .lb-stage img { max-height: 46dvh; }
+    dialog.lb.kurz .lb-stage { height: 64dvh; }
+    dialog.lb.kurz .lb-stage img { max-height: 64dvh; }
     .lb-side { flex: 1 1 auto; gap: .6rem; }
     .lb-info { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; align-items: baseline; padding: .75rem 1rem; }
     .lb-info dt { margin: 0; font-size: .7rem; }
@@ -1739,6 +1742,9 @@ function showLightbox() {
   const rows = p.rows || [["Name", p.title], ["Film", p.film], ["Kamera", p.camera], ["Ort", p.location], ["Jahr", p.year],
                           ["Brennweite", p.focal], ["Zeit", p.shutter], ["Blende", p.aperture]];
   const dl = $("lbInfo"); dl.innerHTML = "";
+  // wenige Angaben (Projekte): am Handy bekommt das Bild den freien Platz, statt klein über einer leeren Fläche zu stehen
+  lb.classList.toggle("kurz", rows.filter(([, v]) => v !== null && v !== undefined && v !== "").length <= 4);
+  const einzeln = state.lb.length < 2; $("lbPrev").hidden = $("lbNext").hidden = $("lbCount").hidden = einzeln;   // nur ein Bild: kein Blättern
   rows.forEach(([k, v]) => {
     if (v === null || v === undefined || v === "") return;   // leere Angaben werden nicht angezeigt
     const dt = document.createElement("dt"); dt.textContent = tr(k);
