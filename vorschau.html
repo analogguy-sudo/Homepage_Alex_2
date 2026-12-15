@@ -1219,6 +1219,11 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .werk button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
   .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 48vh; }
   @media (min-width: 700px) { .werk img { max-height: 44vh; } }
+  /* wie bei den Bildstrecken: beim Drüberfahren zoomt das Bild sanft hinein (nur mit Maus) */
+  .werk button { overflow: hidden; }
+  .werk img { transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .6s ease; }
+  @media (hover: hover) { .werk button:hover img { transform: scale(1.035); } }
+  .werk button:focus-visible img { transform: scale(1.035); }
   .werk figcaption { display: table-caption; caption-side: bottom; padding-top: .8rem; font-style: italic; font-size: 1.05rem; color: var(--ink); }
   .pbox .lupe { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: grid; place-items: center;
     color: #fff; background: rgba(15,15,15,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 14px rgba(0,0,0,.25);
