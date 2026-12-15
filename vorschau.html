@@ -1202,7 +1202,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Projekt geöffnet: Bilder groß und vollständig (nicht als kleine Vorschau), bei mehreren zwei nebeneinander */
   .sheet.auswahl .pbox { max-width: none; background: none; border: 0; padding: 0; }
   .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
-  .sheet.auswahl .pbox p { max-width: 60ch; }
+  .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }   /* Absätze aus dem Admin bleiben erhalten */
   .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
   .pbox .pimgs button { display: flex; justify-content: center; }
   .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
@@ -2096,7 +2096,7 @@ function renderKind(kind, pre) {
         liste.forEach((p) => {
           const i = items.indexOf(p), f = titelbild(p);
           const a = document.createElement("a"); a.className = "skachel"; a.href = ziel(p);
-          const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
+          const txt = ((lang === "en" && p.text_en) || p.text_de || "").trim().split(/\n|(?<=[.!?])\s/)[0];   // erste Zeile bzw. erster Satz
           // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
           a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
@@ -2120,7 +2120,7 @@ function renderKind(kind, pre) {
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
   if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }
-  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = tr("Öffnen") + " ▸"; head.appendChild(a); }
+  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
     // Bildstrecke wie eine Magazinstrecke – erstes Bild groß, Querformate über die volle Breite,
     // Hochformate paarweise nebeneinander, darunter eine Zeile wie der Rand eines Negativs

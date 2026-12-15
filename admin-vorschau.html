@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="robots" content="noindex">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <link rel="icon" href="favicon.ico?v=20261121" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png?v=20261121">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261121">
@@ -20,15 +20,18 @@ button{cursor:pointer;background:#ededeb;color:#0e0e0e;border:0;font-weight:600}
 label.kb{display:flex;align-items:center;gap:.4rem;color:#c9c9c5;font-size:.92rem}label.kb input{width:auto}
 .rules summary{cursor:pointer;color:#ededeb;font-weight:600}.rules p,.rules ul{margin:.45rem 0}.rules ul{padding-left:1.2rem}
 /* Menü oben: springt direkt zu den Bereichen, bleibt beim Scrollen sichtbar */
-.burger{position:fixed;top:max(.8rem,env(safe-area-inset-top));right:max(.8rem,env(safe-area-inset-right));z-index:20;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(27,27,27,.92);border:1px solid #444;display:grid;place-content:center;gap:5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.burger{position:fixed;top:calc(env(safe-area-inset-top) + .7rem);right:max(.8rem,env(safe-area-inset-right));z-index:20;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(27,27,27,.92);border:1px solid #444;display:grid;place-content:center;gap:5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .burger span{display:block;width:20px;height:2px;border-radius:1px;background:#ededeb;transition:transform .25s ease,opacity .2s ease}
 .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}.burger[aria-expanded="true"] span:nth-child(2){opacity:0}.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.amenu{position:fixed;top:calc(max(.8rem,env(safe-area-inset-top)) + 54px);right:max(.8rem,env(safe-area-inset-right));z-index:19;display:flex;flex-direction:column;min-width:240px;padding:.4rem;background:rgba(21,21,21,.97);border:1px solid #333;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:menuAuf .18s ease}
+.amenu{position:fixed;top:calc(env(safe-area-inset-top) + .7rem + 54px);right:max(.8rem,env(safe-area-inset-right));z-index:19;display:flex;flex-direction:column;min-width:240px;padding:.4rem;background:rgba(21,21,21,.97);border:1px solid #333;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:menuAuf .18s ease}
 @keyframes menuAuf{from{opacity:0;transform:translateY(-6px)}}
 .amenu button{background:none;color:#ededeb;border:0;border-radius:6px;font-weight:500;text-align:left;padding:.7rem .9rem}.amenu button:hover{background:#222}
 .amenu button[aria-current="true"]{background:#ededeb;color:#0e0e0e}
 #up,#bulk,#fotos,#sorter,#strecken-admin,#kameras-admin{scroll-margin-top:1rem}
 #app h1:first-child,main>h1{padding-right:3.5rem}
+main{padding-top:calc(env(safe-area-inset-top) + 1.5rem);padding-left:calc(env(safe-area-inset-left) + 1.5rem);padding-right:calc(env(safe-area-inset-right) + 1.5rem)}
+/* Feldnamen bleiben sichtbar, auch wenn das Feld ausgefüllt ist */
+.fl{display:flex;flex-direction:column;gap:.2rem;min-width:0}.fl>span{font-size:.75rem;color:#8f8f8c;letter-spacing:.02em}.fl:has(>[hidden]){display:none}
 @media (max-width:700px){#sfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-1rem;padding-right:1rem}#sfilter::-webkit-scrollbar{display:none}#sfilter button{flex:none;white-space:nowrap}}
 /* Bereich „Reihenfolge“ */
 .tabs{display:flex;gap:.4rem;margin:1rem 0}.tabs button{background:#1b1b1b;color:#ededeb;border:1px solid #444}.tabs button[aria-pressed="true"]{background:#ededeb;color:#0e0e0e}
@@ -134,7 +137,12 @@ $("login").onsubmit=async e=>{e.preventDefault();say("Anmelden …");
 /* Ungespeicherte Änderungen: jede geänderte Karte wird markiert. „Speichern“ an der Karte speichert nur sie,
    „Alle Änderungen speichern“ unten in der Leiste speichert alle markierten Fotos, Bildstrecken und Projekte auf einmal. */
 const pending=()=>[...document.querySelectorAll("#list .item.changed, #plist .item.changed, #clist .item.changed")];
-function upd(){const n=pending().length;$("ebar").classList.toggle("dirty",n>0);$("esave").disabled=!n;
+// jedes Feld in den Listen bekommt seinen Namen als kleine Überschrift (Platzhalter verschwinden, sobald etwas drinsteht)
+const FL_SEL={kind:"Art",bereich:"Bereich",kfilm:"Film (Rubrik)",strecke:"Bildstrecke"};
+function beschrifte(){document.querySelectorAll(".item [data-k]").forEach(i=>{if(i.type==="checkbox"||i.closest("label"))return;
+  const t=FL_SEL[i.dataset.k]||(i.getAttribute("placeholder")||i.title||"").replace(/\s*\(.*$/,"").replace(/,\s*z\.\s*B\..*$/,"");if(!t)return;
+  const l=document.createElement("label");l.className="fl";const sp=document.createElement("span");sp.textContent=t;i.before(l);l.append(sp,i)})}
+function upd(){beschrifte();const n=pending().length;$("ebar").classList.toggle("dirty",n>0);$("esave").disabled=!n;
   $("estate").textContent=n?(n===1?"1 Eintrag geändert, noch nicht gespeichert.":n+" Einträge geändert, noch nicht gespeichert."):"Keine ungespeicherten Änderungen."}
 function track(d){const mark=e=>{if(e.target.closest(".strip"))return;d.classList.add("changed");upd()};d.addEventListener("input",mark);d.addEventListener("change",mark);
   d.querySelector(".sv").onclick=async()=>{try{await d._save();d.classList.remove("changed");upd();say("Gespeichert.")}catch(x){say(x.message)}}}
