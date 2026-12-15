@@ -1141,8 +1141,6 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
   .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
   /* Projekte (Kunstwerke): ganzes Bild, nichts abgeschnitten */
-  .skachel.ganz .bild { aspect-ratio: auto; }
-  .skachel.ganz img { height: auto; max-height: 78vh; object-fit: contain; }
   .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
   .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
   /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
@@ -1212,12 +1210,18 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .lb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
   .lb-link .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Pfeil beim verlinkten Namen in der Großansicht */
   /* Werke eines Projekts: Bild und Name bilden eine Einheit (so breit wie das Bild), mittig in ihrer Spalte */
-  .werke { display: grid; gap: 2.6rem 2.2rem; margin-top: 1.6rem; align-items: start; }
-  @media (min-width: 700px) { .werke { grid-template-columns: repeat(2, minmax(0, 1fr)); } .werke.eins { grid-template-columns: minmax(0, 1fr); } }
-  .werk { display: table; margin: 0 auto; }
+  /* Werke als kleine Vorschau (ganzes Bild, nichts abgeschnitten) – groß wird es erst beim Anklicken */
+  .werke { display: grid; gap: 2.4rem 2rem; margin-top: 1.6rem; align-items: start; justify-items: start; }
+  @media (min-width: 700px) { .werke { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .werk { display: table; margin: 0; }
   .werk button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 78vh; }
-  .werke:not(.eins) .werk img { max-height: 62vh; }
+  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 48vh; }
+  @media (min-width: 700px) { .werk img { max-height: 44vh; } }
+  /* wie bei den Bildstrecken: beim Drüberfahren zoomt das Bild sanft hinein (nur mit Maus) */
+  .werk button { overflow: hidden; }
+  .werk img { transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .6s ease; }
+  @media (hover: hover) { .werk button:hover img { transform: scale(1.035); } }
+  .werk button:focus-visible img { transform: scale(1.035); }
   .werk figcaption { display: table-caption; caption-side: bottom; padding-top: .8rem; font-style: italic; font-size: 1.05rem; color: var(--ink); }
   .pbox .lupe { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: grid; place-items: center;
     color: #fff; background: rgba(15,15,15,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 14px rgba(0,0,0,.25);
@@ -1929,7 +1933,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Werk": "Work", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Werk": "Work", "Werke": "Works", "Alle Projekte": "All projects", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -2124,13 +2128,13 @@ function renderKind(kind, pre) {
         for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
         liste.forEach((p) => {
           const i = items.indexOf(p), f = titelbild(p);
-          const a = document.createElement("a"); a.className = strecke ? "skachel" : "skachel ganz"; a.href = ziel(p);
+          const a = document.createElement("a"); a.className = "skachel"; a.href = ziel(p);
           const txt = ((lang === "en" && p.text_en) || p.text_de || "").trim().split(/\n|(?<=[.!?])\s/)[0];   // erste Zeile bzw. erster Satz
           // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
           a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
           a.querySelector("b").textContent = tr(p.title); a.querySelector(".text").textContent = txt;
-          a.style.setProperty("--span", liste.length === 1 ? 3 : (breite[liste.indexOf(p)] || 2));   // eine einzelne Kachel nur halb breit
+          a.style.setProperty("--span", liste.length === 1 ? (strecke ? 3 : 2) : (breite[liste.indexOf(p)] || 2));   // eine einzelne Kachel nur halb breit
           verlinke(a, i); raster.appendChild(a);
         });
         list.appendChild(raster);
@@ -2718,7 +2722,27 @@ function kinoMehr(pics) {
     });
   };
   fuelle();
-  // 03 Über mich
+  // 03 Projekte – nur wenn es welche gibt (sonst bleibt „Über mich“ Kapitel 03)
+  const pj = document.createElement("section"); pj.className = "km"; pj.hidden = true;
+  pj.innerHTML = kopf("03", "Projekte", "Arbeiten rund um den Film", "#projekte", "Alle Projekte");
+  const pjk = document.createElement("div"); pjk.className = "km-strecken km-projekte"; pj.appendChild(pjk);
+  const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
+  const projFuelle = () => {
+    if (!projLoaded) return setTimeout(projFuelle, 300);
+    const items = projects.filter((p) => (p.kind || "projekt") === "projekt");
+    items.slice(0, 3).forEach((p, k) => {
+      const n = p.image || ((p.werke || [])[0] || {}).bild || (p.images || [])[0]; if (!n) return;
+      const w = (p.werke || []).length;
+      const b = document.createElement("button"); b.type = "button";
+      b.innerHTML = `<div class="bild"><img loading="lazy" alt="" src="${pub(n)}"></div><b></b>${w ? `<small>${w} <span>${tr(w === 1 ? "Werk" : "Werke")}</span></small>` : ""}`;
+      b.querySelector("b").textContent = tr(p.title);
+      b.addEventListener("click", () => { projSel.projekt = k; renderCards(); location.hash = "#projekte"; });
+      pjk.appendChild(b);
+    });
+    if (!pjk.children.length) return;
+    pj.hidden = false; um.dataset.no = "04"; um.querySelector(".no").textContent = "04";
+  };
+  // 04 Über mich
   const um = document.createElement("section"); um.className = "km";
   um.innerHTML = kopf("03", "Über mich", "Kameras und Kontakt", "#ueber-mich", "Mehr über mich");
   const ich = document.createElement("div"); ich.className = "km-ich";
@@ -2727,8 +2751,9 @@ function kinoMehr(pics) {
   ich.innerHTML = `<img loading="lazy" alt="Porträt" src="${portrait && portrait.getAttribute("src") || ""}"><div><p></p></div>`;
   ich.querySelector("p").textContent = satz ? satz.textContent : "";
   um.appendChild(ich);
-  bs.dataset.no = "01"; lt.dataset.no = "02"; um.dataset.no = "03";
-  mehr.append(bs, lt, um);
+  bs.dataset.no = "01"; lt.dataset.no = "02"; pj.dataset.no = "03"; um.dataset.no = "03";
+  mehr.append(bs, lt, pj, um);
+  projFuelle();
   hero.after(mehr);
   // ruhig einblenden, sobald ein Abschnitt ins Bild kommt
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("sichtbar"); io.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -8% 0px" });
