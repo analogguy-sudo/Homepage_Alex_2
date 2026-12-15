@@ -2080,7 +2080,7 @@ function renderKind(kind, pre) {
   // Hinweis behält seinen Platz (nur unsichtbar), sonst rutscht die Liste beim ersten Antippen nach oben
   const hint = $(pre + "Hint");
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
-  hint.style.visibility = items.length && sel !== null ? "hidden" : ""; hint.hidden = nurEins;
+  hint.hidden = items.length > 0;   // „Wähle …“ nur, solange es nichts zu wählen gibt – sonst zeigen Leiste und Kacheln schon alles
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
   {
     // Bildstrecken und Projekte gleich aufgebaut: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto;
