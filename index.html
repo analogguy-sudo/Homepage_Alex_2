@@ -230,6 +230,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .other { max-width: 50ch; margin: 1.25rem 0 0; color: var(--ink-soft); }
   .other span { display: block; }
   .other span[hidden] { display: none; }
+  .lb-ctrl [hidden] { display: none !important; }
 
   /* ===== 6. Fußzeile ===== */
   footer { padding-block: 1.75rem; font-size: .92rem; color: var(--ink-soft); }
@@ -315,6 +316,8 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
     }
     .lb-stage { height: 46dvh; }   /* feste Bildfläche: beim Weiterblättern springen Angaben und Knöpfe nicht */
     .lb-stage img { max-height: 46dvh; }
+    dialog.lb.kurz .lb-stage { height: 64dvh; }
+    dialog.lb.kurz .lb-stage img { max-height: 64dvh; }
     .lb-side { flex: 1 1 auto; gap: .6rem; }
     .lb-info { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; align-items: baseline; padding: .75rem 1rem; }
     .lb-info dt { margin: 0; font-size: .7rem; }
@@ -536,7 +539,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   }
 
   /* Bilder „entwickeln“ sich beim Laden: aus dem Dunkel ins Bild, statt ruckartig aufzuploppen */
-  .pimgs img, .cam img { opacity: 0; }
+  .pimgs img, .werk img, .cam img { opacity: 0; }
   img.is-in { animation: imgIn .7s cubic-bezier(.2,.6,.3,1) forwards; }
   @keyframes imgIn { from { opacity: 0; } to { opacity: 1; } }   /* nur Deckkraft – Weichzeichner beim Einblenden bremst das Scrollen */
   #lbImg { transition: opacity .25s ease; }
@@ -1138,6 +1141,9 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .skachel .bild { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--rule); }
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
   .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
+  /* Projekte (Kunstwerke): ganzes Bild, nichts abgeschnitten */
+  .skachel.ganz .bild { aspect-ratio: auto; }
+  .skachel.ganz img { height: auto; max-height: 78vh; object-fit: contain; }
   .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
   .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
   /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
@@ -1156,6 +1162,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .uleiste-halter { display: none; position: sticky; top: calc(var(--headh, 16px) - 16px); z-index: 6; background: var(--paper); }
   body[data-view="ueber-mich"] .uleiste-halter { display: block; }
   .uleiste-halter .sleiste { position: static; margin: 0; }
+  .sleiste[hidden] { display: none; }
   .kapnr { margin: 0 0 .35rem; font-family: var(--edge); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   #equipment > .wrap { margin-top: clamp(4rem, 9vw, 8rem); padding-top: clamp(2rem, 4vw, 3rem); }
   #kontakt { margin-top: clamp(4rem, 9vw, 8rem); padding: clamp(3rem, 7vw, 6rem) 0; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
@@ -1201,10 +1208,23 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Projekt geöffnet: Bilder groß und vollständig (nicht als kleine Vorschau), bei mehreren zwei nebeneinander */
   .sheet.auswahl .pbox { max-width: none; background: none; border: 0; padding: 0; }
   .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
-  .sheet.auswahl .pbox p { max-width: 60ch; }
-  .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
-  .pbox .pimgs button { display: flex; justify-content: center; }
-  .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
+  .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }
+  .nur-vorlesen { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  .lb-link .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Pfeil beim verlinkten Namen in der Großansicht */
+  /* Werke eines Projekts: Bild und Name bilden eine Einheit (so breit wie das Bild), mittig in ihrer Spalte */
+  .werke { display: grid; gap: 2.6rem 2.2rem; margin-top: 1.6rem; align-items: start; }
+  @media (min-width: 700px) { .werke { grid-template-columns: repeat(2, minmax(0, 1fr)); } .werke.eins { grid-template-columns: minmax(0, 1fr); } }
+  .werk { display: table; margin: 0 auto; }
+  .werk button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 78vh; }
+  .werke:not(.eins) .werk img { max-height: 62vh; }
+  .werk figcaption { display: table-caption; caption-side: bottom; padding-top: .8rem; font-style: italic; font-size: 1.05rem; color: var(--ink); }
+  .pbox .lupe { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: grid; place-items: center;
+    color: #fff; background: rgba(15,15,15,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 14px rgba(0,0,0,.25);
+    pointer-events: none; transition: transform .35s cubic-bezier(.2,.7,.2,1), background-color .35s ease; }
+  .pbox .lupe svg { width: 26px; height: 26px; }
+  .werk button:hover .lupe, .werk button:focus-visible .lupe { transform: scale(1.12); background: rgba(15,15,15,.6); }
 </style>
 </head>
 
@@ -1505,7 +1525,7 @@ async function loadPhotos() {
   if (!res.ok) throw new Error("Supabase antwortete mit Status " + res.status);
   const rows = await res.json();
   return rows.filter((r) => r.storage_path).map((r) => ({
-    strecke: r.strecke_id, fx: r.fx, fy: r.fy, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
+    strecke: r.strecke_id, rang: r.rang || {}, fx: r.fx, fy: r.fy, kb: r.im_kontaktbogen !== false, start: r.auf_startseite === true,
     title: r.title || "Ohne Titel", film: r.film, camera: r.camera, format: r.format, categories: (r.cat || "").split(",").map((c) => c.trim()).filter(Boolean), year: r.year, location: r.location, focal: r.focal, shutter: r.shutter, aperture: r.aperture,
     src: `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${r.storage_path.split("/").map(encodeURIComponent).join("/")}`,
     details: (r.details || []).map((n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`)
@@ -1550,7 +1570,11 @@ function heroEntwickeln() {
 
 /* Leuchttisch = Auswahl der besten Bilder (Haken „Im Kontaktbogen“ im Admin); Umschalter nach Schwarzweiß/Farbe, die Motive stecken in den Bildstrecken */
 const CATS = ["Schwarzweiß", "Farbe"];
-const kbPhotos = () => state.all.filter((p) => p.kb);
+// Reihenfolge je Bereich (im Admin unter „Reihenfolge“ getrennt gesetzt): Leuchttisch „kb“, Startseite „st“, Bildstrecke „s:<id>“;
+// Fotos ohne eigenen Platz folgen danach in der Grundreihenfolge
+const nachRang = (liste, k) => liste.map((p, i) => [p, (p.rang && p.rang[k] != null) ? p.rang[k] : 1e6 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+const kbPhotos = () => nachRang(state.all.filter((p) => p.kb), "kb");
+const streckeFotos = (id) => nachRang(state.all.filter((f) => f.strecke === id), "s:" + id);
 function renderFilters() {
   // Umschalter „Alle · Schwarzweiß · Farbe“ über den Bildern
   const box = $("filters"); box.innerHTML = "";
@@ -1717,6 +1741,9 @@ function showLightbox() {
   const rows = p.rows || [["Name", p.title], ["Film", p.film], ["Kamera", p.camera], ["Ort", p.location], ["Jahr", p.year],
                           ["Brennweite", p.focal], ["Zeit", p.shutter], ["Blende", p.aperture]];
   const dl = $("lbInfo"); dl.innerHTML = "";
+  // wenige Angaben (Projekte): am Handy bekommt das Bild den freien Platz, statt klein über einer leeren Fläche zu stehen
+  lb.classList.toggle("kurz", rows.filter(([, v]) => v !== null && v !== undefined && v !== "").length <= 4);
+  const einzeln = state.lb.length < 2; $("lbPrev").hidden = $("lbNext").hidden = $("lbCount").hidden = einzeln;   // nur ein Bild: kein Blättern
   rows.forEach(([k, v]) => {
     if (v === null || v === undefined || v === "") return;   // leere Angaben werden nicht angezeigt
     const dt = document.createElement("dt"); dt.textContent = tr(k);
@@ -1726,6 +1753,10 @@ function showLightbox() {
       const b = document.createElement("button"); b.type = "button"; b.className = "lb-cam"; b.textContent = v + " ▸";
       b.addEventListener("click", () => goToCamera(cam));
       dd.appendChild(b);
+    } else if (v && typeof v === "object" && v.href) {   // verlinkter Name (Mitwirkende bei Projekten)
+      const a = document.createElement("a"); a.href = v.href; a.target = "_blank"; a.rel = "noopener"; a.className = "lb-link"; a.textContent = v.text;
+      a.insertAdjacentHTML("beforeend", '<svg class="raus" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      dd.appendChild(a);
     } else dd.textContent = v;
     dl.append(dt, dd);
   });
@@ -1775,7 +1806,7 @@ function showLightbox() {
 }
 function switchSerie(s) {   // Seite dahinter mitwechseln, damit man beim Schließen in der neuen Bildstrecke steht
   projSel.bildstrecke = streckenItems().findIndex((x) => x.id === s.id); renderCards();
-  const fotos = state.all.filter((f) => f.strecke === s.id), els = [...document.querySelectorAll("#strkDetail .shot img")];
+  const fotos = streckeFotos(s.id), els = [...document.querySelectorAll("#strkDetail .shot img")];
   state.lb = fotos; state.index = 0; state.lbEls = els.length === fotos.length ? els : [];
   showLightbox(); fitLb();
 }
@@ -1898,7 +1929,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Werk": "Work", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -2006,7 +2037,7 @@ async function switchItem(kind, pre, items, next) {
   const det = $(pre + "Detail"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const anim = !reduceMotion() && det.childElementCount > 0;
   let ready = Promise.resolve();
-  const lead = next !== null && kind === "bildstrecke" && items[next] ? state.all.find((f) => f.strecke === items[next].id) : null;
+  const lead = next !== null && kind === "bildstrecke" && items[next] ? streckeFotos(items[next].id)[0] : null;
   if (lead) {
     const im = new Image();
     im.sizes = "(min-width: 1200px) 1100px, 100vw"; im.srcset = storySrcset(lead.src); im.src = sized(lead.src, innerWidth < 700 ? 640 : 1080);
@@ -2041,20 +2072,22 @@ async function switchItem(kind, pre, items, next) {
 function renderKind(kind, pre) {
   const list = $(pre + "List"), det = $(pre + "Detail"); list.innerHTML = ""; det.innerHTML = "";
   if (!projLoaded) return;
-  const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind), sel = projSel[kind];
+  const items = kind === "bildstrecke" ? streckenItems() : projects.filter((p) => (p.kind || "projekt") === kind);
   const strecke = kind === "bildstrecke";
+  // nur ein Projekt: gleich das Projekt zeigen – eine Übersicht mit einer einzigen Kachel und dasselbe Bild danach noch einmal wäre doppelt
+  const nurEins = false, sel = projSel[kind];   // auch ein einzelnes Projekt hat seine Kachel (Titelbild) und darin die Werke
   // Hinweis behält seinen Platz (nur unsichtbar), sonst rutscht die Liste beim ersten Antippen nach oben
   const hint = $(pre + "Hint");
   hint.textContent = !items.length ? tr(strecke ? "Noch keine Bildstrecken." : "Noch keine Projekte.") : tr(strecke ? "Wähle eine Bildstrecke." : "Wähle ein Projekt.");
-  hint.style.visibility = items.length && sel !== null ? "hidden" : "";
+  hint.hidden = items.length > 0;   // „Wähle …“ nur, solange es nichts zu wählen gibt – sonst zeigen Leiste und Kacheln schon alles
   const pub = (n) => `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${n.split("/").map(encodeURIComponent).join("/")}`;
   {
     // Bildstrecken und Projekte gleich aufgebaut: ohne Auswahl eine Übersicht über die ganze Breite (Kacheln mit Foto;
     // Bildstrecken in Themen und Reisen verteilt), mit Auswahl nur die Strecke bzw. das Projekt, oben die Leiste
     const ziel = (p) => strecke ? "/" + kurzname(p.title) : "#projekte";
     const titelbild = (p) => {
-      if (strecke) { const f = state.all.find((x) => x.strecke === p.id); return f ? { src: f.src, fx: f.fx, fy: f.fy } : null; }
-      const n = p.image || (p.images || [])[0]; return n ? { src: pub(n) } : null;
+      if (strecke) { const f = streckeFotos(p.id)[0]; return f ? { src: f.src, fx: f.fx, fy: f.fy } : null; }
+      const n = p.image || ((p.werke || [])[0] || {}).bild || (p.images || [])[0]; return n ? { src: pub(n) } : null;   // Titelbild, sonst das erste Werk
     };
     const sheet = list.closest(".sheet");
     if (sheet) { sheet.classList.toggle("uebersicht", sel === null); sheet.classList.toggle("auswahl", sel !== null); }
@@ -2067,8 +2100,8 @@ function renderKind(kind, pre) {
     if (sheet) {
       let leiste = sheet.querySelector(":scope > .sleiste");
       if (!leiste) { leiste = document.createElement("nav"); leiste.className = "sleiste"; leiste.setAttribute("aria-label", tr(strecke ? "Bildstrecken" : "Projekte")); sheet.prepend(leiste); }
-      leiste.innerHTML = "";
-      if (items.length) {
+      leiste.innerHTML = ""; leiste.hidden = nurEins;   // ein einziges Projekt braucht keine Leiste
+      if (items.length && !nurEins) {
         const alle = document.createElement("a"); alle.href = strecke ? "/bildstrecken" : "#projekte"; alle.textContent = (sel !== null ? "← " : "") + tr("Alle"); if (sel === null) alle.setAttribute("aria-current", "page");
         verlinke(alle, null); leiste.appendChild(alle);
         items.forEach((p, i) => {
@@ -2090,8 +2123,8 @@ function renderKind(kind, pre) {
         for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
         liste.forEach((p) => {
           const i = items.indexOf(p), f = titelbild(p);
-          const a = document.createElement("a"); a.className = "skachel"; a.href = ziel(p);
-          const txt = ((lang === "en" && p.text_en) || p.text_de || "").split(/(?<=[.!?])\s/)[0];
+          const a = document.createElement("a"); a.className = strecke ? "skachel" : "skachel ganz"; a.href = ziel(p);
+          const txt = ((lang === "en" && p.text_en) || p.text_de || "").trim().split(/\n|(?<=[.!?])\s/)[0];   // erste Zeile bzw. erster Satz
           // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
           a.innerHTML = `<span class="bild">${f ? `<img alt="" loading="lazy" decoding="async" style="object-position:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%" src="${sized(f.src, 900)}">` : ""}</span><b></b><span class="text"></span>`;
@@ -2105,17 +2138,27 @@ function renderKind(kind, pre) {
   }
   const p = items[sel]; if (!p) return;
   const text = (lang === "en" && p.text_en) || p.text_de || "";
-  const fotos = strecke ? state.all.filter((f) => f.strecke === p.id) : [];
-  const imgs = strecke ? fotos.map((f) => f.src) : [p.image, ...(p.images || [])].filter(Boolean).map(pub);
+  const fotos = strecke ? streckeFotos(p.id) : [];
+  // Projekte: Werke mit eigenen Angaben (Name, Mitwirkende, Link); ältere Projekte ohne Werke zeigen ihre Bilder
+  const werke = strecke ? [] : (Array.isArray(p.werke) && p.werke.length ? p.werke : [p.image, ...(p.images || [])].filter(Boolean).map((b) => ({ bild: b }))).filter((w) => w && w.bild);
+  const imgs = strecke ? fotos.map((f) => f.src) : werke.map((w) => pub(w.bild));
+  const mwZeilen = (s) => (s || "").split("\n").map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
+  const werkName = (w) => (lang === "en" && w.titel_en) || w.titel || "";
   const open = (k) => {
-    state.lb = strecke ? fotos : imgs.map((s2) => ({ src: s2, title: p.title, rows: [["Projekt", p.title], ["Info", text]], link: p.url }));
+    // Großansicht: je Werk Name und Mitwirkende (Rolle · Name), der erste Name führt zum Link
+    state.lb = strecke ? fotos : werke.map((w, i) => {
+      const mw = mwZeilen(w.mitwirkende);
+      return { src: imgs[i], title: werkName(w) || p.title, link: mw.length ? null : w.url,
+        rows: [["Werk", werkName(w)], ...mw.map(([rolle, ...name], j) => { const n = name.join(" · ").trim(); return [rolle.trim(), j === 0 && w.url && n ? { text: n, href: w.url } : n]; })] };
+    });
     state.index = k; showLightbox(); lb.showModal(); fitLb();
   };
   const box = document.createElement("article"); box.className = strecke ? "strecke" : "pbox";
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
-  if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }
-  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = tr("Öffnen") + " ▸"; head.appendChild(a); }
+  if (!strecke) h.className = "nur-vorlesen";   // bei Projekten steht der Name schon in der Leiste darüber
+  if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }   // Projekt: Einleitung über den Werken
+  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
     // Bildstrecke wie eine Magazinstrecke – erstes Bild groß, Querformate über die volle Breite,
     // Hochformate paarweise nebeneinander, darunter eine Zeile wie der Rand eines Negativs
@@ -2161,14 +2204,21 @@ function renderKind(kind, pre) {
       ig.innerHTML = `<span>${tr("Mehr davon – neue Bilder zuerst auf Instagram")}</span><a href="https://instagram.com/${PROFILE.instagram}" target="_blank" rel="noopener">@${PROFILE.instagram} →</a>`;
       box.appendChild(ig);
     }
-  } else if (imgs.length) {
-    const g = document.createElement("div"); g.className = "pimgs";
-    imgs.forEach((src, k) => {
+  } else if (werke.length) {
+    // Werke: jedes mit Lupe und seinem Namen darunter; am Computer zwei nebeneinander, am Handy untereinander
+    const g = document.createElement("div"); g.className = "werke" + (werke.length === 1 ? " eins" : "");
+    werke.forEach((w, k) => {
+      const fig = document.createElement("figure"); fig.className = "werk";
       const b = document.createElement("button"), im = document.createElement("img");
-      b.type = "button"; im.alt = p.title; im.loading = "lazy"; im.decoding = "async";
-      im.src = thumb(src); fadeIn(im, sized(src, 1600)); b.appendChild(im);   // groß genug für die volle Breite, ohne das Original zu laden
+      b.type = "button"; im.alt = werkName(w) || p.title; im.loading = k > 1 ? "lazy" : "eager"; im.decoding = "async";
+      im.src = thumb(imgs[k]); fadeIn(im, sized(imgs[k], 1600)); b.appendChild(im);
+      b.setAttribute("aria-label", (werkName(w) || tr(p.title)) + " " + tr("vergrößern"));
+      // Lupe mitten im Bild: zeigt auch am Handy, dass sich das Werk mit allen Angaben öffnen lässt
+      b.insertAdjacentHTML("beforeend", '<span class="lupe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.2 15.2l4.6 4.6M10.5 7.9v5.2M7.9 10.5h5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>');
       b.addEventListener("click", () => open(k));
-      g.appendChild(b);
+      fig.appendChild(b);
+      if (werkName(w)) { const fc = document.createElement("figcaption"); fc.textContent = werkName(w); fig.appendChild(fc); }
+      g.appendChild(fig);
     });
     box.appendChild(g);
   }
@@ -2399,7 +2449,7 @@ const slideState = { list: [], i: 0, timer: null, busy: false, hover: false };
 function setupSlides() {
   const box = $("slides"); if (!box) return;
   // im Admin mit „Startseite“ markierte Fotos; gibt es (noch) keine, die ersten 12 aus dem Kontaktbogen
-  const marked = state.all.filter((p) => p.start);
+  const marked = nachRang(state.all.filter((p) => p.start), "st");
   const pics = marked.length >= 2 ? marked.slice(0, 24) : kbPhotos().slice(0, 12);
   if (pics.length < 2) return;
   slideState.pics = pics;
@@ -2656,7 +2706,7 @@ function kinoMehr(pics) {
     // Reisen zuerst (Andalusien, Burgruinen …), danach die übrigen
     const zeigen = [...items.filter((x) => x.bereich !== "allgemein"), ...items.filter((x) => x.bereich === "allgemein")].slice(0, 3);
     zeigen.forEach((it) => { const k = items.indexOf(it);
-      const lead = state.all.find((f) => f.strecke === it.id); if (!lead) return;
+      const lead = streckeFotos(it.id)[0]; if (!lead) return;
       const n = state.all.filter((f) => f.strecke === it.id).length;
       const b = document.createElement("button"); b.type = "button";
       b.innerHTML = `<div class="bild"><img loading="lazy" alt="" src="${sized(lead.src, 800)}"></div><b></b><small>${n} <span>${tr("Fotos")}</span></small>`;

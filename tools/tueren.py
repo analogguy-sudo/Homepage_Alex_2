@@ -161,7 +161,11 @@ def galerie(p, slug, text, bilder):
 def main():
     vorlage = open(os.path.join(WURZEL, "index.html"), encoding="utf-8").read()
     projekte = holen("projects?select=id,title,text_de,kind,bereich,sort&order=sort.asc")
-    fotos = holen("photos?select=title,storage_path,strecke_id,location,film,camera,year,sort,im_kontaktbogen&order=sort.asc,created_at.desc")
+    fotos = holen("photos?select=title,storage_path,strecke_id,location,film,camera,year,sort,im_kontaktbogen,rang&order=sort.asc,created_at.desc")
+
+    def nach_rang(liste, k):
+        """Reihenfolge je Bereich wie auf der Seite: eigener Platz aus „rang“, sonst danach in der Grundreihenfolge"""
+        return [f for _, f in sorted(enumerate(liste), key=lambda x: (x[1].get("rang") or {}).get(k, 10**6 + x[0]))]
     tueren = []   # (slug, titel, beschreibung, tuer, bild, galerie, vorab)
     for slug, titel, text in ANSICHTEN:
         tueren.append((slug, titel, text, {"v": slug}, None, None, ""))
@@ -176,8 +180,8 @@ def main():
             continue
         vergeben.add(slug)
         strecken.append((slug, p))
-        eigene = [f for f in fotos if f.get("strecke_id") == p["id"] and f.get("storage_path")]
-        erstes = next((f["storage_path"] for f in fotos if f.get("strecke_id") == p["id"] and f.get("storage_path")), None)
+        eigene = nach_rang([f for f in fotos if f.get("strecke_id") == p["id"] and f.get("storage_path")], "s:" + p["id"])
+        erstes = eigene[0]["storage_path"] if eigene else None
         text = kuerzen(p.get("text_de")) or f"{p['title']} – eine Bildstrecke in analoger Fotografie von A.T. Fichter."
         tueren.append((slug, f"{p['title']} – Bildstrecke | Analoge Welt", text, {"v": "bildstrecken", "id": p["id"]}, bild_url(erstes) if erstes else None,
                        galerie(p, slug, text, eigene), strecke_vorab(p, eigene)))
@@ -191,7 +195,7 @@ def main():
 
     for slug, titel, text, tuer, bild, gal, vor in tueren:
         with open(os.path.join(WURZEL, slug + ".html"), "w", encoding="utf-8") as f:
-            f.write(tuer_seite(vorlage, slug, titel, text, tuer, bild, gal, vor, leuchttisch_vorab(fotos) if slug == "leuchttisch" else ""))
+            f.write(tuer_seite(vorlage, slug, titel, text, tuer, bild, gal, vor, leuchttisch_vorab(nach_rang(fotos, "kb")) if slug == "leuchttisch" else ""))
 
     # Türen, deren Bildstrecke es nicht mehr gibt, entfernen (nur solche, die dieses Skript selbst angelegt hat)
     alt = json.load(open(LISTE)) if os.path.exists(LISTE) else []
