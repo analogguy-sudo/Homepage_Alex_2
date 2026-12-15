@@ -1212,12 +1212,13 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .lb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
   .lb-link .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Pfeil beim verlinkten Namen in der Großansicht */
   /* Werke eines Projekts: Bild und Name bilden eine Einheit (so breit wie das Bild), mittig in ihrer Spalte */
-  .werke { display: grid; gap: 2.6rem 2.2rem; margin-top: 1.6rem; align-items: start; }
-  @media (min-width: 700px) { .werke { grid-template-columns: repeat(2, minmax(0, 1fr)); } .werke.eins { grid-template-columns: minmax(0, 1fr); } }
-  .werk { display: table; margin: 0 auto; }
+  /* Werke als kleine Vorschau (ganzes Bild, nichts abgeschnitten) – groß wird es erst beim Anklicken */
+  .werke { display: grid; gap: 2.4rem 2rem; margin-top: 1.6rem; align-items: start; justify-items: start; }
+  @media (min-width: 700px) { .werke { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .werk { display: table; margin: 0; }
   .werk button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 78vh; }
-  .werke:not(.eins) .werk img { max-height: 62vh; }
+  .werk img { display: block; width: auto; max-width: 100%; height: auto; max-height: 48vh; }
+  @media (min-width: 700px) { .werk img { max-height: 44vh; } }
   .werk figcaption { display: table-caption; caption-side: bottom; padding-top: .8rem; font-style: italic; font-size: 1.05rem; color: var(--ink); }
   .pbox .lupe { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: grid; place-items: center;
     color: #fff; background: rgba(15,15,15,.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 14px rgba(0,0,0,.25);
