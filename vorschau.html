@@ -1206,14 +1206,9 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .sheet.auswahl .pbox { max-width: none; background: none; border: 0; padding: 0; }
   .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
   .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }
-  /* Mitwirkende unter dem Projekttitel – wie die Angaben neben einem Bild in der Galerie */
-  .pbox .credits { font-style: normal; display: flex; flex-wrap: wrap; gap: .5rem 2.2rem; margin: 0; white-space: normal; max-width: none; }
-  .pbox .credit { display: flex; flex-direction: column; gap: .15rem; }
-  .pbox .credit .rolle { font-family: var(--edge); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--ink-soft); }
-  .pbox .credit .wer { font-size: 1.05rem; color: var(--ink); font-style: normal; }
-  .pbox .credit a.wer { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
-  .pbox .credit a.wer:hover { text-decoration-color: currentColor; }
-  .pbox .credit .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Absätze aus dem Admin bleiben erhalten */
+  .nur-vorlesen { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  .lb-link .raus { width: .72em; height: .72em; margin-left: .28em; vertical-align: .02em; }   /* Pfeil beim verlinkten Namen in der Großansicht */
   .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
   .pbox .pimgs button { display: flex; justify-content: center; }
   .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
@@ -1221,7 +1216,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pbox .pimgs.eins { display: table; margin: 1.4rem auto 0; }
   .pbox .pimgs.eins figcaption { display: table-caption; caption-side: bottom; }
   .pbox .pcap { padding-top: 1rem; }
-  .pbox .pcap > p:not(.credits) { margin: 0 0 1rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
+  .pbox .pcap > p { margin: 0 0 1rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
 </style>
 </head>
 
@@ -1747,6 +1742,10 @@ function showLightbox() {
       const b = document.createElement("button"); b.type = "button"; b.className = "lb-cam"; b.textContent = v + " ▸";
       b.addEventListener("click", () => goToCamera(cam));
       dd.appendChild(b);
+    } else if (v && typeof v === "object" && v.href) {   // verlinkter Name (Mitwirkende bei Projekten)
+      const a = document.createElement("a"); a.href = v.href; a.target = "_blank"; a.rel = "noopener"; a.className = "lb-link"; a.textContent = v.text;
+      a.insertAdjacentHTML("beforeend", '<svg class="raus" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      dd.appendChild(a);
     } else dd.textContent = v;
     dl.append(dt, dd);
   });
@@ -1919,7 +1918,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Werk": "Work", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -2129,31 +2128,20 @@ function renderKind(kind, pre) {
   const fotos = strecke ? streckeFotos(p.id) : [];
   const imgs = strecke ? fotos.map((f) => f.src) : [p.image, ...(p.images || [])].filter(Boolean).map(pub);
   const open = (k) => {
-    state.lb = strecke ? fotos : imgs.map((s2) => ({ src: s2, title: p.title, rows: [["Projekt", p.title], ["Info", text]], link: p.url }));
+    // Großansicht eines Projekts: Werk (Text) und die Mitwirkenden, der erste Name verlinkt; ohne Mitwirkende wie bisher „Öffnen“
+    const zeilen = [["Werk", text], ...mw.map(([rolle, ...name], i) => { const n = name.join(" · ").trim(); return [rolle.trim(), i === 0 && p.url && n ? { text: n, href: p.url } : n]; })];
+    state.lb = strecke ? fotos : imgs.map((s2) => ({ src: s2, title: p.title, rows: zeilen, link: mw.length ? null : p.url }));
     state.index = k; showLightbox(); lb.showModal(); fitLb();
   };
   const box = document.createElement("article"); box.className = strecke ? "strecke" : "pbox";
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
+  if (!strecke) h.className = "nur-vorlesen";   // bei Projekten steht der Name schon in der Leiste darüber
   // Projekte: Text und Mitwirkende stehen wie eine Bildunterschrift unter dem Bild (cap); Bildstrecken: Text unter dem Titel
   const cap = document.createElement("div"); cap.className = "pcap";
   if (text) { const t = document.createElement("p"); t.textContent = text; (strecke ? head : cap).appendChild(t); }
   // Mitwirkende: je Zeile „Rolle · Name“, darunter klein wie eine Bildunterschrift; der erste Name führt zum Link
   const mw = (!strecke && p.mitwirkende ? p.mitwirkende.split("\n") : []).map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
-  if (mw.length) {
-    const c = document.createElement("p"); c.className = "credits";
-    mw.forEach(([rolle, ...name], i) => {
-      const z = document.createElement("span"); z.className = "credit";
-      const ro = document.createElement("span"); ro.className = "rolle"; ro.textContent = tr(rolle.trim()); z.appendChild(ro);
-      const n = name.join(" · ").trim();
-      if (n) { const el = document.createElement(i === 0 && p.url ? "a" : "span"); el.className = "wer"; el.textContent = n;
-        // Pfeil als Zeichnung, nicht als Schriftzeichen – sonst macht das iPhone ein buntes Emoji daraus
-        if (i === 0 && p.url) el.insertAdjacentHTML("beforeend", '<svg class="raus" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-        if (i === 0 && p.url) { el.href = p.url; el.target = "_blank"; el.rel = "noopener"; } z.appendChild(el); }
-      c.appendChild(z);
-    });
-    cap.appendChild(c);
-  }
   if (p.url && !mw.length) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
     // Bildstrecke wie eine Magazinstrecke – erstes Bild groß, Querformate über die volle Breite,
