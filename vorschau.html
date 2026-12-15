@@ -1207,7 +1207,7 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
   .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }
   /* Mitwirkende unter dem Projekttitel – wie die Angaben neben einem Bild in der Galerie */
-  .pbox .credits { font-style: normal; display: flex; flex-wrap: wrap; gap: .5rem 2.2rem; margin: .2rem 0 1.4rem; white-space: normal; max-width: none; }
+  .pbox .credits { font-style: normal; display: flex; flex-wrap: wrap; gap: .5rem 2.2rem; margin: 0; white-space: normal; max-width: none; }
   .pbox .credit { display: flex; flex-direction: column; gap: .15rem; }
   .pbox .credit .rolle { font-family: var(--edge); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--ink-soft); }
   .pbox .credit .wer { font-size: 1.05rem; color: var(--ink); font-style: normal; }
@@ -1217,6 +1217,11 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
   .pbox .pimgs button { display: flex; justify-content: center; }
   .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
+  /* ein Bild: Bild und Unterschrift bilden eine Einheit, so breit wie das Bild, mittig */
+  .pbox .pimgs.eins { display: table; margin: 1.4rem auto 0; }
+  .pbox .pimgs.eins figcaption { display: table-caption; caption-side: bottom; }
+  .pbox .pcap { padding-top: 1rem; }
+  .pbox .pcap > p:not(.credits) { margin: 0 0 1rem; font-style: italic; font-size: 1.05rem; color: var(--ink); white-space: pre-line; }
 </style>
 </head>
 
@@ -2130,7 +2135,9 @@ function renderKind(kind, pre) {
   const box = document.createElement("article"); box.className = strecke ? "strecke" : "pbox";
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
-  if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }
+  // Projekte: Text und Mitwirkende stehen wie eine Bildunterschrift unter dem Bild (cap); Bildstrecken: Text unter dem Titel
+  const cap = document.createElement("div"); cap.className = "pcap";
+  if (text) { const t = document.createElement("p"); t.textContent = text; (strecke ? head : cap).appendChild(t); }
   // Mitwirkende: je Zeile „Rolle · Name“, darunter klein wie eine Bildunterschrift; der erste Name führt zum Link
   const mw = (!strecke && p.mitwirkende ? p.mitwirkende.split("\n") : []).map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
   if (mw.length) {
@@ -2145,7 +2152,7 @@ function renderKind(kind, pre) {
         if (i === 0 && p.url) { el.href = p.url; el.target = "_blank"; el.rel = "noopener"; } z.appendChild(el); }
       c.appendChild(z);
     });
-    h.after(c);   // direkt unter den Titel, vor den Text
+    cap.appendChild(c);
   }
   if (p.url && !mw.length) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
@@ -2194,7 +2201,7 @@ function renderKind(kind, pre) {
       box.appendChild(ig);
     }
   } else if (imgs.length) {
-    const g = document.createElement("div"); g.className = "pimgs";
+    const g = document.createElement(imgs.length === 1 ? "figure" : "div"); g.className = "pimgs" + (imgs.length === 1 ? " eins" : "");
     imgs.forEach((src, k) => {
       const b = document.createElement("button"), im = document.createElement("img");
       b.type = "button"; im.alt = p.title; im.loading = "lazy"; im.decoding = "async";
@@ -2203,7 +2210,8 @@ function renderKind(kind, pre) {
       g.appendChild(b);
     });
     box.appendChild(g);
-  }
+    if (cap.childNodes.length) { if (imgs.length === 1) { const fc = document.createElement("figcaption"); fc.appendChild(cap); g.appendChild(fc); } else box.appendChild(cap); }   // Unterschrift unter dem Bild
+  } else if (!strecke && cap.childNodes.length) box.appendChild(cap);
   det.appendChild(box);
 }
 
