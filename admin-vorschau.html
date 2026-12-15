@@ -86,9 +86,10 @@ main{padding-top:calc(env(safe-area-inset-top) + 1.5rem);padding-left:calc(env(s
 <form id="pf" class="box"><b>Neue Bildstrecke oder neues Projekt</b>
 <div class="row"><input id="pimg" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" multiple></div>
 <div class="row"><select name="kind"><option value="bildstrecke">Bildstrecke</option><option value="projekt">Projekt</option></select><select name="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select><input name="title" placeholder="Titel (z. B. Andalusien)" required><input name="url" placeholder="Link (https://… oder leer)"><input name="sort" type="number" placeholder="Reihenfolge"></div>
+<div class="row"><textarea name="mitwirkende" rows="2" placeholder="Mitwirkende, je Zeile: Rolle · Name (z. B. Malerei · Eva Narváez)"></textarea></div>
 <div class="row"><textarea name="text_de" rows="3" placeholder="Text deutsch"></textarea><textarea name="text_en" rows="3" placeholder="Text englisch"></textarea></div>
 <button>Anlegen</button></form>
-<script>(()=>{const f=document.getElementById("pf"),z=()=>{f.elements.bereich.hidden=f.elements.kind.value!=="bildstrecke";document.getElementById("pimg").closest(".row").hidden=f.elements.kind.value==="bildstrecke"};f.elements.kind.addEventListener("change",z);z()})();</script>
+<script>(()=>{const f=document.getElementById("pf"),z=()=>{f.elements.bereich.hidden=f.elements.kind.value!=="bildstrecke";f.elements.mitwirkende.closest(".row").hidden=f.elements.kind.value==="bildstrecke";document.getElementById("pimg").closest(".row").hidden=f.elements.kind.value==="bildstrecke"};f.elements.kind.addEventListener("change",z);z()})();</script>
 <div id="plist"></div>
 <h1 style="margin-top:2.5rem" id="kameras-admin">Kameras</h1>
 <p class="hint">Erscheinen auf „Über mich“ unter <b>Equipment</b>, mit Foto, Produktionsjahren und Beschreibung. Der <b>Name</b> muss genau so geschrieben sein wie im Feld „Kamera“ bei den Fotos, dann verlinkt die Großansicht eines Fotos auf die Kamera. Kamerafotos am besten im Querformat 4:3. Seriennummer und Baujahr sind für dich; das Baujahr erscheint als „Mein Exemplar: 1981“.</p>
@@ -270,18 +271,18 @@ $("bulk").onsubmit=async e=>{e.preventDefault();const fs=[...$("bf").files];let 
     const o={cat:$("bulk-kfilm").value||null,strecke_id:$("bulk-strecke").value||null,im_kontaktbogen:e.target.elements.kb.checked,title:file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim()||"Ohne Titel",storage_path:name,image_path:name,sort:pos,position:pos};
     await api("/rest/v1/photos",{method:"POST",headers:J,body:JSON.stringify(o)})}
   e.target.reset();say(fs.length+" Fotos hochgeladen.");load()}catch(x){say("Fehler bei Foto "+n+": "+x.message);load()}};
-const PF=["title","url","text_de","text_en","sort"];let prows=[];
-const PF_NAME={title:"Titel",url:"Link (https://… oder leer)",text_de:"Text deutsch",text_en:"Text englisch",sort:"Reihenfolge"};
+const PF=["title","url","mitwirkende","text_de","text_en","sort"];let prows=[];
+const PF_NAME={mitwirkende:"Mitwirkende (je Zeile: Rolle · Name, der erste Name wird zum Link)",title:"Titel",url:"Link (https://… oder leer)",text_de:"Text deutsch",text_en:"Text englisch",sort:"Reihenfolge"};
 async function putImage(file,prefix="projekt_"){const bmp=await decode(file),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
   c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   const blob=await withMeta(await new Promise(r=>c.toBlob(r,"image/jpeg",.88))),slug=file.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\.[^.]+$/,"").replace(/[^\w-]+/g,"_"),name=prefix+Date.now()+"_"+slug+".jpg";
   await api("/storage/v1/object/photos/"+name,{method:"POST",headers:{"Content-Type":"image/jpeg","cache-control":"max-age=31536000"},body:blob});return name}   // Dateiname ist eindeutig: Browser dürfen das Bild ein Jahr lang behalten
 async function loadP(){try{await keep();prows=await(await api("/rest/v1/projects?select=*&order=sort.asc")).json();drawP();fillStrecke($("up-strecke"),$("up-strecke").value);fillStrecke($("bulk-strecke"),$("bulk-strecke").value)}catch(x){say(x.message)}}
 function drawP(){const L=$("plist");L.innerHTML="";prows.forEach(r=>{const d=document.createElement("div");d.className="box item";
-  d.innerHTML='<img alt="" loading="lazy"><div><div class="row">'+PF.map(k=>k.startsWith("text")?'<textarea data-k="'+k+'" rows="3" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'"></textarea>':'<input data-k="'+k+'" type="'+(k==="sort"?"number":"text")+'" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'">').join("")+'<select data-k="kind"><option value="projekt">Projekt</option><option value="bildstrecke">Bildstrecke</option></select><select data-k="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select></div><button type="button" class="sv">Speichern</button> <button type="button" class="s dl">Löschen</button></div>';
+  d.innerHTML='<img alt="" loading="lazy"><div><div class="row">'+PF.map(k=>k.startsWith("text")||k==="mitwirkende"?'<textarea data-k="'+k+'" rows="3" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'"></textarea>':'<input data-k="'+k+'" type="'+(k==="sort"?"number":"text")+'" placeholder="'+PF_NAME[k]+'" title="'+PF_NAME[k]+'">').join("")+'<select data-k="kind"><option value="projekt">Projekt</option><option value="bildstrecke">Bildstrecke</option></select><select data-k="bereich"><option value="besonders">Reisen &amp; Touren</option><option value="allgemein">Allgemeines Thema</option></select></div><button type="button" class="sv">Speichern</button> <button type="button" class="s dl">Löschen</button></div>';
   {const tb=r.image||(r.images||[])[0];if(tb)d.querySelector("img").src=thumb(tb);else d.querySelector("img").style.visibility="hidden";}   // Titelbild = das erste Bild
   d.querySelectorAll("[data-k]").forEach(i=>i.value=r[i.dataset.k]??"");
-  {const ks=d.querySelector('[data-k="kind"]'),bs=d.querySelector('[data-k="bereich"]');if(ks&&bs){const z=()=>{bs.hidden=ks.value!=="bildstrecke"};ks.addEventListener("change",z);z()}}   // „Bereich“ gibt es nur bei Bildstrecken
+  {const ks=d.querySelector('[data-k="kind"]'),bs=d.querySelector('[data-k="bereich"]'),mw=d.querySelector('[data-k="mitwirkende"]');if(ks&&bs){const z=()=>{bs.hidden=ks.value!=="bildstrecke";if(mw)mw.hidden=ks.value==="bildstrecke"};ks.addEventListener("change",z);z()}}   // „Bereich“ gibt es nur bei Bildstrecken
   if(r.kind!=="bildstrecke"){const sh=document.createElement("div");sh.className="strip";d.children[1].appendChild(sh);strip(sh,r,"projects","images","image","bild_")}
   d._save=async()=>{const o={};d.querySelectorAll("[data-k]").forEach(i=>{const v=i.value.trim();o[i.dataset.k]=i.dataset.k==="sort"?(v===""?0:Number(v)):(v||null)});
     await api("/rest/v1/projects?id=eq."+r.id,{method:"PATCH",headers:J,body:JSON.stringify(o)});Object.assign(r,o)};
@@ -289,7 +290,7 @@ function drawP(){const L=$("plist");L.innerHTML="";prows.forEach(r=>{const d=doc
   d.querySelector(".dl").onclick=async()=>{if(!confirm("Wirklich löschen?"))return;try{await api("/rest/v1/projects?id=eq."+r.id,{method:"DELETE"});for(const n of [r.image,...(r.images||[])].filter(Boolean))if(!rows.some(x=>x.storage_path===n))await api("/storage/v1/object/photos/"+enc(n),{method:"DELETE"}).catch(()=>{});say("Gelöscht.");await load()}catch(x){say(x.message)}};
   L.appendChild(d)});upd()}
 $("pf").onsubmit=async e=>{e.preventDefault();say("Speichere …");try{const f=e.target.elements,file=$("pimg").files[0];
-  const o={kind:f.kind.value,bereich:f.bereich.value,title:f.title.value.trim(),url:f.url.value.trim()||null,text_de:f.text_de.value.trim()||null,text_en:f.text_en.value.trim()||null,sort:f.sort.value===""?Math.max(0,...prows.map(r=>r.sort||0))+1:Number(f.sort.value)};
+  const o={kind:f.kind.value,bereich:f.bereich.value,title:f.title.value.trim(),url:f.url.value.trim()||null,mitwirkende:f.mitwirkende.value.trim()||null,text_de:f.text_de.value.trim()||null,text_en:f.text_en.value.trim()||null,sort:f.sort.value===""?Math.max(0,...prows.map(r=>r.sort||0))+1:Number(f.sort.value)};
   const names=[];for(const x of $("pimg").files)names.push(await putImage(x));if(names.length){o.image=names[0];o.images=names.slice(1)}
   await api("/rest/v1/projects",{method:"POST",headers:J,body:JSON.stringify(o)});e.target.reset();say("Angelegt.");loadP()}catch(x){say(x.message)}};
 function strip(host,r,table,field,legacy,prefix){

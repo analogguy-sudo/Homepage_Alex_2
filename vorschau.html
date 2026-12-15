@@ -1205,7 +1205,14 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   /* Projekt geöffnet: Bilder groß und vollständig (nicht als kleine Vorschau), bei mehreren zwei nebeneinander */
   .sheet.auswahl .pbox { max-width: none; background: none; border: 0; padding: 0; }
   .sheet.auswahl .pbox h3 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: .8rem; }
-  .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }   /* Absätze aus dem Admin bleiben erhalten */
+  .sheet.auswahl .pbox p { max-width: 60ch; white-space: pre-line; }
+  /* Mitwirkende unter dem Projekttitel – wie die Angaben neben einem Bild in der Galerie */
+  .pbox .credits { font-style: normal; display: flex; flex-wrap: wrap; gap: .5rem 2.2rem; margin: .2rem 0 1.4rem; white-space: normal; max-width: none; }
+  .pbox .credit { display: flex; flex-direction: column; gap: .15rem; }
+  .pbox .credit .rolle { font-family: var(--edge); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--ink-soft); }
+  .pbox .credit .wer { font-size: 1.05rem; color: var(--ink); font-style: normal; }
+  .pbox .credit a.wer { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+  .pbox .credit a.wer:hover { text-decoration-color: currentColor; }   /* Absätze aus dem Admin bleiben erhalten */
   .pbox .pimgs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.6rem; margin-top: 1.4rem; }
   .pbox .pimgs button { display: flex; justify-content: center; }
   .pbox .pimgs img { aspect-ratio: auto; width: auto; max-width: 100%; height: auto; max-height: 80vh; object-fit: contain; }
@@ -1906,7 +1913,7 @@ loadPhotos().then((photos) => {
 
 /* ---------- Sprache ---------- */
 const EN = {
-  "Nach oben": "Back to top", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
+  "Nach oben": "Back to top", "Malerei": "Painting", "Cyanotypie-Druck": "Cyanotype print", "Druck": "Print", "Fotografie": "Photography", "Zeichnung": "Drawing", "Idee": "Concept", "Rahmen": "Framing", "Themen": "Topics", "Mehr davon – neue Bilder zuerst auf Instagram": "More of this – new photos first on Instagram", "Entdecken": "Discover", "Alle Bildstrecken": "All photo series", "Zum Leuchttisch": "To the light table",
   "Mehr über mich": "More about me", "Fotos": "photos", "Porträt": "Portrait", "Gesamtbild": "Whole picture",
   "Startseite": "Home", "Inhalt": "Contents", "Wähle ein Projekt.": "Choose a project.", "Projekte": "Projects", "Wähle eine Bildstrecke.": "Choose a photo series.", "Bildstrecken": "Photo series", "Über mich": "About me", "Kontakt": "Contact", "Schreib mir": "Write to me", "Weiter: Equipment & Kontakt": "Next: Equipment & contact", "Weiter: Kontakt": "Next: Contact", "03.2 · Kontakt": "03.2 · Contact",
   "Hell / Dunkel": "Light / Dark", "Schwarzweiß": "Black & White", "Farbe": "Colour", "Reisen & Touren": "Travels & tours", "Zur ganzen Bildstrecke": "View the whole series", "Vorige Bildstrecke": "Previous series", "Nächste Bildstrecke": "Next series",
@@ -2123,7 +2130,21 @@ function renderKind(kind, pre) {
   const head = document.createElement("div"); head.className = "strecke-head"; box.appendChild(head);   // Titel und Text
   const h = document.createElement("h3"); h.textContent = tr(p.title); head.appendChild(h);
   if (text) { const t = document.createElement("p"); t.textContent = text; head.appendChild(t); }
-  if (p.url) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
+  // Mitwirkende: je Zeile „Rolle · Name“, darunter klein wie eine Bildunterschrift; der erste Name führt zum Link
+  const mw = (!strecke && p.mitwirkende ? p.mitwirkende.split("\n") : []).map((z) => z.split(/\s*[·:–]\s*/)).filter((z) => z[0] && z[0].trim());
+  if (mw.length) {
+    const c = document.createElement("p"); c.className = "credits";
+    mw.forEach(([rolle, ...name], i) => {
+      const z = document.createElement("span"); z.className = "credit";
+      const ro = document.createElement("span"); ro.className = "rolle"; ro.textContent = tr(rolle.trim()); z.appendChild(ro);
+      const n = name.join(" · ").trim();
+      if (n) { const el = document.createElement(i === 0 && p.url ? "a" : "span"); el.className = "wer"; el.textContent = n + (i === 0 && p.url ? " ↗" : "");
+        if (i === 0 && p.url) { el.href = p.url; el.target = "_blank"; el.rel = "noopener"; } z.appendChild(el); }
+      c.appendChild(z);
+    });
+    h.after(c);   // direkt unter den Titel, vor den Text
+  }
+  if (p.url && !mw.length) { const a = document.createElement("a"); a.className = "plink"; a.href = p.url; a.target = "_blank"; a.rel = "noopener"; let ziel = tr("Öffnen"); try { ziel = new URL(p.url).hostname.replace(/^www\./, ""); } catch (e) {} a.textContent = ziel + " ▸"; /* zeigt, wohin der Link führt */ head.appendChild(a); }
   if (strecke && fotos.length) {
     // Bildstrecke wie eine Magazinstrecke – erstes Bild groß, Querformate über die volle Breite,
     // Hochformate paarweise nebeneinander, darunter eine Zeile wie der Rand eines Negativs
