@@ -1139,6 +1139,9 @@ if(/(^|&)(type=(recovery|invite)|error_code=)/.test(location.hash.slice(1)))loca
   .skachel .bild { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--rule); }
   .skachel img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
   .skachel:hover img, .skachel:focus-visible img { transform: scale(1.035); }
+  /* Projekte (Kunstwerke): ganzes Bild, nichts abgeschnitten */
+  .skachel.ganz .bild { aspect-ratio: auto; }
+  .skachel.ganz img { height: auto; max-height: 78vh; object-fit: contain; }
   .skachel b { display: block; margin-top: .9rem; font-family: var(--display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
   .skachel .text { display: block; margin-top: .4rem; color: var(--ink-soft); font-style: italic; font-size: .98rem; line-height: 1.45; }
   /* Über mich am großen Bildschirm: Porträt an den rechten Rand, etwas kleiner */
@@ -2095,7 +2098,7 @@ function renderKind(kind, pre) {
         for (let z = 0; z < reihen; z++) { const k = basis + (z < mehr ? 1 : 0); for (let j = 0; j < k; j++) breite.push(6 / k); }
         liste.forEach((p) => {
           const i = items.indexOf(p), f = titelbild(p);
-          const a = document.createElement("a"); a.className = "skachel"; a.href = ziel(p);
+          const a = document.createElement("a"); a.className = strecke ? "skachel" : "skachel ganz"; a.href = ziel(p);
           const txt = ((lang === "en" && p.text_en) || p.text_de || "").trim().split(/\n|(?<=[.!?])\s/)[0];   // erste Zeile bzw. erster Satz
           // Ausschnitt: Schwerpunkt aus dem Admin, sonst eher oben (dort sind bei Porträts die Köpfe)
           const fx = f && f.fx != null && f.fx !== .5 ? f.fx : .5, fy = f && f.fy != null && f.fy !== .5 ? f.fy : .22;
