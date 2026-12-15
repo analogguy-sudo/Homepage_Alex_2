@@ -20,10 +20,15 @@ button{cursor:pointer;background:#ededeb;color:#0e0e0e;border:0;font-weight:600}
 label.kb{display:flex;align-items:center;gap:.4rem;color:#c9c9c5;font-size:.92rem}label.kb input{width:auto}
 .rules summary{cursor:pointer;color:#ededeb;font-weight:600}.rules p,.rules ul{margin:.45rem 0}.rules ul{padding-left:1.2rem}
 /* Menü oben: springt direkt zu den Bereichen, bleibt beim Scrollen sichtbar */
-.amenu{position:sticky;top:0;z-index:6;display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:none;margin:1rem -1.5rem;padding:.6rem 1.5rem;background:rgba(14,14,14,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid #2a2a2a}
-.amenu::-webkit-scrollbar{display:none}.amenu button{flex:none;background:#1b1b1b;color:#ededeb;border:1px solid #444;font-weight:500;padding:.4rem .75rem;white-space:nowrap}
-.amenu button[aria-current="true"]{background:#ededeb;color:#0e0e0e;border-color:#ededeb}
-#up,#bulk,#fotos,#sorter,#strecken-admin,#kameras-admin{scroll-margin-top:4.2rem}
+.burger{position:fixed;top:max(.8rem,env(safe-area-inset-top));right:max(.8rem,env(safe-area-inset-right));z-index:20;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(27,27,27,.92);border:1px solid #444;display:grid;place-content:center;gap:5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.burger span{display:block;width:20px;height:2px;border-radius:1px;background:#ededeb;transition:transform .25s ease,opacity .2s ease}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}.burger[aria-expanded="true"] span:nth-child(2){opacity:0}.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.amenu{position:fixed;top:calc(max(.8rem,env(safe-area-inset-top)) + 54px);right:max(.8rem,env(safe-area-inset-right));z-index:19;display:flex;flex-direction:column;min-width:240px;padding:.4rem;background:rgba(21,21,21,.97);border:1px solid #333;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:menuAuf .18s ease}
+@keyframes menuAuf{from{opacity:0;transform:translateY(-6px)}}
+.amenu button{background:none;color:#ededeb;border:0;border-radius:6px;font-weight:500;text-align:left;padding:.7rem .9rem}.amenu button:hover{background:#222}
+.amenu button[aria-current="true"]{background:#ededeb;color:#0e0e0e}
+#up,#bulk,#fotos,#sorter,#strecken-admin,#kameras-admin{scroll-margin-top:1rem}
+#app h1:first-child,main>h1{padding-right:3.5rem}
 @media (max-width:700px){#sfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-1rem;padding-right:1rem}#sfilter::-webkit-scrollbar{display:none}#sfilter button{flex:none;white-space:nowrap}}
 /* Bereich „Reihenfolge“ */
 .tabs{display:flex;gap:.4rem;margin:1rem 0}.tabs button{background:#1b1b1b;color:#ededeb;border:1px solid #444}.tabs button[aria-pressed="true"]{background:#ededeb;color:#0e0e0e}
@@ -45,7 +50,8 @@ label.kb{display:flex;align-items:center;gap:.4rem;color:#c9c9c5;font-size:.92re
 <div id="app" class="hide">
 <p><button class="s" id="out" type="button">Abmelden</button> &nbsp; <a href="index.html">zur Seite</a></p>
 <div class="box" id="cfixbox" hidden><b>Ladezeit</b><p class="hint" id="cfixinfo">Prüfe …</p><button type="button" id="cfix">Bilder schneller laden</button></div>
-<nav class="amenu" id="amenu" aria-label="Bereiche"><button type="button" data-z="up">Neues Foto</button><button type="button" data-z="bulk">Mehrere Fotos</button><button type="button" data-z="fotos">Fotos bearbeiten</button><button type="button" data-z="sorter">Reihenfolge</button><button type="button" data-z="strecken-admin">Bildstrecken &amp; Projekte</button><button type="button" data-z="kameras-admin">Kameras</button></nav>
+<button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="amenu" aria-label="Menü"><span></span><span></span><span></span></button>
+<nav class="amenu" id="amenu" aria-label="Bereiche" hidden><button type="button" data-z="up">Neues Foto</button><button type="button" data-z="bulk">Mehrere Fotos</button><button type="button" data-z="fotos">Fotos bearbeiten</button><button type="button" data-z="sorter">Reihenfolge</button><button type="button" data-z="strecken-admin">Bildstrecken &amp; Projekte</button><button type="button" data-z="kameras-admin">Kameras</button></nav>
 <button type="button" id="t-edit" hidden></button><button type="button" id="t-sort" hidden></button>
 <section id="sorter" class="box hide"><b>Reihenfolge</b>
 <p class="hint">Jeder Bereich hat seine eigene Reihenfolge: Leuchttisch (Schwarzweiß und Farbe getrennt), Startseite und jede Bildstrecke. Bereich wählen, Bild an die gewünschte Stelle ziehen oder mit ← → verschieben, dann „Reihenfolge speichern“. Die anderen Bereiche bleiben, wie sie sind. Bei einer Bildstrecke ist das erste Bild ihr Titelbild.</p>
@@ -224,8 +230,12 @@ function tab(sortOn){$("sorter").classList.toggle("hide",!sortOn);$("editor").cl
 $("lfilter").onchange=filterList;
 $("t-sort").onclick=()=>tab(true);$("t-edit").onclick=()=>tab(false);
 // Menü: „Reihenfolge“ zeigt die Sortierung, alles andere die Bearbeitung und springt zum Bereich
-let aktZ="";const amenu=$("amenu"),markiere=z=>{if(z===aktZ)return;aktZ=z;amenu.querySelectorAll("button").forEach(b=>{const an=b.dataset.z===z;b.setAttribute("aria-current",String(an));if(an)amenu.scrollTo({left:b.offsetLeft-amenu.clientWidth/2+b.offsetWidth/2,behavior:"smooth"})})};
-amenu.querySelectorAll("button").forEach(b=>b.onclick=()=>{const z=b.dataset.z;tab(z==="sorter");markiere(z);requestAnimationFrame(()=>$(z).scrollIntoView({behavior:"smooth",block:"start"}))});
+let aktZ="";const amenu=$("amenu"),markiere=z=>{if(z===aktZ)return;aktZ=z;amenu.querySelectorAll("button").forEach(b=>{const an=b.dataset.z===z;b.setAttribute("aria-current",String(an));})};
+const burger=$("burger"),menu=on=>{amenu.hidden=!on;burger.setAttribute("aria-expanded",String(on))};
+burger.onclick=e=>{e.stopPropagation();menu(amenu.hidden)};
+document.addEventListener("click",e=>{if(!amenu.hidden&&!amenu.contains(e.target))menu(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+amenu.querySelectorAll("button").forEach(b=>b.onclick=()=>{const z=b.dataset.z;menu(false);tab(z==="sorter");markiere(z);requestAnimationFrame(()=>$(z).scrollIntoView({behavior:"smooth",block:"start"}))});
 addEventListener("scroll",()=>{if(!$("sorter").classList.contains("hide"))return markiere("sorter");   // beim Scrollen den Bereich markieren, in dem man gerade ist
   let akt="up";for(const z of ["up","bulk","fotos","strecken-admin","kameras-admin"])if($(z).getBoundingClientRect().top<innerHeight*.35)akt=z;markiere(akt)},{passive:true});
 /* Urheber und Copyright als EXIF in das verkleinerte JPEG schreiben (Canvas entfernt alle Metadaten) */
